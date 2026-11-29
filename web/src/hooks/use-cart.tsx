@@ -47,6 +47,7 @@ export function useCartLines() {
   })
 
   const products = query.data ?? []
+  const loaded = query.isSuccess
 
   const lines: CartLine[] = items.flatMap((item) => {
     const product = products.find((p) => p.id === item.productId)
@@ -54,9 +55,24 @@ export function useCartLines() {
     return [{ product, quantity: item.quantity, lineTotal: product.price * item.quantity }]
   })
 
+  /**
+   * Ids still in the cart whose product no longer exists — deleted since it
+   * was added. Only meaningful once the lookup has actually succeeded, or
+   * every id would look missing while loading.
+   */
+  const missing = loaded
+    ? items.filter((item) => !products.some((p) => p.id === item.productId)).map((i) => i.productId)
+    : []
+
   return {
     lines,
-    /** Sum of the lines, in paise. There is no shipping charge in the MVP. */
+    missing,
+    /**
+     * Sum of the lines, in paise. There is no shipping charge in the MVP.
+     *
+     * Display only: `POST /orders` recomputes the total from DB prices and
+     * ignores anything the client sends (CLAUDE.md section 5).
+     */
     amount: lines.reduce((sum, line) => sum + line.lineTotal, 0),
     /** Lines whose product is inactive or out of stock — these block checkout. */
     unavailable: lines.filter((line) => !line.product.isActive || !line.product.inStock),
