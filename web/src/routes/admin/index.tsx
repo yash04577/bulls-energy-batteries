@@ -1,46 +1,122 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { Package, ShoppingBag, Users } from 'lucide-react'
+import { Link, createFileRoute } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import { IndianRupee, Package, ShoppingBag, Users } from 'lucide-react'
+import { Skeleton } from '@/components/ui/skeleton'
+import { adminService } from '@/services'
+import { formatPrice } from '@/lib/format'
 
 export const Route = createFileRoute('/admin/')({
   component: AdminDashboard,
 })
 
-const SECTIONS = [
-  {
-    to: '/admin/products',
-    label: 'Products',
-    icon: Package,
-    body: 'Create, edit and delist items.',
-  },
-  {
-    to: '/admin/orders',
-    label: 'Orders',
-    icon: ShoppingBag,
-    body: 'Track and advance order status.',
-  },
-  { to: '/admin/users', label: 'Users', icon: Users, body: 'Browse registered customers.' },
-] as const
+/** Statuses that mean the money actually arrived. */
+const EARNING_STATUSES = new Set(['paid', 'shipped', 'delivered'])
 
-/** Task 1.6 builds the real admin screens; this is the landing card grid. */
 function AdminDashboard() {
+  // One page of each, big enough to summarise the Phase 1 mock data. The real
+  // dashboard gets proper aggregate endpoints rather than counting client-side.
+  const products = useQuery({
+    queryKey: ['admin', 'dashboard', 'products'],
+    queryFn: () => adminService.listProducts({ sort: 'newest', page: 1, pageSize: 60 }),
+  })
+  const users = useQuery({
+    queryKey: ['admin', 'dashboard', 'users'],
+    queryFn: () => adminService.listUsers({ page: 1, pageSize: 60 }),
+  })
+  const orders = useQuery({
+    queryKey: ['admin', 'dashboard', 'orders'],
+    queryFn: () => adminService.listOrders({ page: 1, pageSize: 60 }),
+  })
+
+  const rows = orders.data?.data ?? []
+  const paidOrders = rows.filter((order) => EARNING_STATUSES.has(order.status))
+  const revenue = paidOrders.reduce((sum, order) => sum + order.amount, 0)
+  const needsAction = rows.filter((order) => order.status === 'paid').length
+
   return (
     <div>
       <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-      <p className="text-muted-foreground mt-1 text-sm">Manage the store.</p>
+      <p className="text-muted-foreground mt-1 text-sm">
+        {needsAction > 0
+          ? `${needsAction} paid ${needsAction === 1 ? 'order is' : 'orders are'} waiting to be shipped.`
+          : 'Nothing is waiting to be shipped.'}
+      </p>
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {SECTIONS.map(({ to, label, icon: Icon, body }) => (
-          <Link
-            key={to}
-            to={to}
-            className="hover:border-primary focus-visible:ring-ring rounded-xl border p-5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
-          >
-            <Icon className="text-primary size-5" />
-            <h2 className="mt-3 text-sm font-medium">{label}</h2>
-            <p className="text-muted-foreground mt-1 text-sm">{body}</p>
-          </Link>
-        ))}
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat
+          label="Revenue"
+          icon={IndianRupee}
+          loading={orders.isPending}
+          value={formatPrice(revenue)}
+          detail={`${paidOrders.length} paid orders`}
+        />
+        <Stat
+          label="Orders"
+          icon={ShoppingBag}
+          loading={orders.isPending}
+          value={String(orders.data?.total ?? 0)}
+          detail={`${needsAction} to ship`}
+          to="/admin/orders"
+        />
+        <Stat
+          label="Products"
+          icon={Package}
+          loading={products.isPending}
+          value={String(products.data?.total ?? 0)}
+          detail={`${products.data?.data.filter((p) => !p.inStock).length ?? 0} out of stock`}
+          to="/admin/products"
+        />
+        <Stat
+          label="Users"
+          icon={Users}
+          loading={users.isPending}
+          value={String(users.data?.total ?? 0)}
+          detail={`${users.data?.data.filter((u) => u.role === 'admin').length ?? 0} admin`}
+          to="/admin/users"
+        />
       </div>
     </div>
+  )
+}
+
+function Stat({
+  label,
+  icon: Icon,
+  value,
+  detail,
+  loading,
+  to,
+}: {
+  label: string
+  icon: typeof Package
+  value: string
+  detail: string
+  loading: boolean
+  to?: '/admin/orders' | '/admin/products' | '/admin/users'
+}) {
+  const body = (
+    <>
+      <div className="flex items-center justify-between">
+        <p className="text-muted-foreground text-sm">{label}</p>
+        <Icon className="text-muted-foreground size-4" />
+      </div>
+      {loading ? (
+        <Skeleton className="mt-3 h-7 w-24" />
+      ) : (
+        <p className="mt-3 text-2xl font-semibold tabular-nums">{value}</p>
+      )}
+      <p className="text-muted-foreground mt-1 text-xs">{loading ? ' ' : detail}</p>
+    </>
+  )
+
+  if (!to) return <div className="rounded-xl border p-5">{body}</div>
+
+  return (
+    <Link
+      to={to}
+      className="hover:border-primary focus-visible:ring-ring rounded-xl border p-5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+    >
+      {body}
+    </Link>
   )
 }
