@@ -1,0 +1,11 @@
+node_modules
+dist
+build
+.output
+coverage
+pnpm-lock.yaml
+web/src/routeTree.gen.ts
+
+# project briefs, kept exactly as authored
+CLAUDE.md
+PROMPTS.md

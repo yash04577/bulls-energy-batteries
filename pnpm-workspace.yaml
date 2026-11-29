@@ -1,0 +1,16 @@
+packages:
+  - 'shared'
+  - 'api'
+  - 'web'
+
+# esbuild ships its binary as a platform-specific optional dependency
+# (@esbuild/darwin-arm64 etc.), so its install script is not required.
+allowBuilds:
+  esbuild: false
+
+minimumReleaseAgeExclude:
+  - '@tanstack/react-start-rsc@0.1.69'
+  - '@tanstack/react-start@1.170.0'
+  - '@tanstack/router-generator@1.169.0'
+  - '@tanstack/router-plugin@1.170.0'
+  - '@tanstack/start-plugin-core@1.173.0'

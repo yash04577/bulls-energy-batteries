@@ -1,0 +1,35 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+build/
+.output/
+.nitro/
+.tanstack/
+.vinxi/
+*.tsbuildinfo
+
+# env
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# test / coverage
+coverage/
+
+# editors & OS
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# misc
+.cache/
+.vercel

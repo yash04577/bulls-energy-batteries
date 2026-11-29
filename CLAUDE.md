@@ -1,0 +1,158 @@
+# CLAUDE.md — Ecommerce Store (India, Razorpay)
+
+Read this file fully at the start of every session. It is the source of truth for how we build this project.
+
+## 1. What we are building
+
+A full ecommerce app: users browse products, add to cart, pay via Razorpay, see order history. Admins manage products, users and orders. Target: working MVP deployed publicly, built in 5 phases (days).
+
+### User screens
+Landing, Browse (search/filter/pagination), Product detail, Cart, Checkout, Order confirmation, Order history, Profile, Login, Signup, Forgot password, Reset password, Support (contact form), Terms, Privacy, Refund Policy, 404.
+
+### Admin screens (under /admin)
+Login, Product CRUD (with image upload), User listing, Order listing (with status dropdown). No admin signup: admins are created by a seed script.
+
+## 2. Repo layout (pnpm monorepo)
+
+```
+/
+├── CLAUDE.md
+├── PROMPTS.md
+├── package.json            # root, workspaces scripts
+├── pnpm-workspace.yaml
+├── tsconfig.base.json
+├── shared/                 # @store/shared — types + Zod schemas (API contract)
+├── api/                    # @store/api — Express + TypeScript + Mongoose
+└── web/                    # @store/web — TanStack Start
+```
+
+- Use **pnpm workspaces**. Root scripts: `dev` (runs api + web), `build`, `lint`, `typecheck`, `test`.
+- `shared` is imported by both `api` and `web` as `@store/shared`.
+
+## 3. Tech stack
+
+- **Frontend:** TanStack Start (React, TypeScript, SSR), TanStack Router, TanStack Query, Tailwind CSS, shadcn/ui (or Radix) components, react-hook-form + Zod.
+- **Backend:** Node 20+, Express, TypeScript, Mongoose, Zod, bcrypt, jsonwebtoken, helmet, cors, express-rate-limit, pino logger, multer (memory storage) → Cloudinary, Resend (email), Razorpay SDK.
+- **DB:** MongoDB Atlas.
+- **Tests:** Vitest + supertest + mongodb-memory-server for the API.
+- **Deploy:** API on Render, web on Vercel (or Netlify/Cloudflare), DB on Atlas.
+- IMPORTANT: library versions and setup commands change. For TanStack Start, Tailwind, shadcn, etc., **follow the current official docs**, not memory. Check the docs before scaffolding.
+
+## 4. Working rules (how you must behave)
+
+1. **Work in phases.** The current phase is listed in section 12. Do only the task I give you. When done, stop, summarize in under 10 lines, and list anything I must do manually. Never start the next phase on your own.
+2. Before big tasks, give a short plan (bullets) and then proceed. Ask me only when blocked by a decision that is truly mine.
+3. After each task: run `pnpm typecheck` and `pnpm lint` (and tests if they exist). Fix failures before reporting done.
+4. Keep commits small. Suggest a commit message at the end of every task. Do not push.
+5. Don't add libraries beyond section 3 without telling me why.
+6. No secrets in code. Env vars only. Keep `.env.example` files up to date in `api/` and `web/`.
+7. Prefer simple, readable code over clever abstractions. This is an MVP.
+8. If something in these rules conflicts with my prompt, tell me and follow my prompt.
+
+## 5. Architecture rules
+
+### API contract
+- `shared/` holds all Zod schemas and inferred TS types for: User, Product, CartItem, Address, Order, SupportMessage, and every request/response body.
+- `shared/API.md` lists every route: method, path, auth requirement, request body, response shape, error cases. Keep it updated whenever a route changes.
+- Success responses: `{ data: ... }`. Errors: `{ error: { code: string, message: string, details?: any } }`. Paginated lists: `{ data: [...], page, pageSize, total }`.
+
+### Frontend data layer
+- **Components never call `fetch` directly.** All data access goes through `web/src/services/*` (e.g. `productService`, `authService`, `orderService`, `adminService`, `paymentService`).
+- In Phase 1, services return **mock data** (from `web/src/mocks/`) with a small artificial delay (300–600ms), shaped **exactly** like the real API responses (same types from `@store/shared`). In Phase 3 only the bodies of the service files change.
+- Use TanStack Query for all server state. Build real loading, empty and error states from day one.
+- Services read the API base URL from env: `VITE_API_URL` (browser) and `API_URL_INTERNAL` (server-side, SSR). Create one `apiClient` helper that picks the right one.
+
+### Auth model (MVP)
+- Single JWT (e.g. 7 days) sent as `Authorization: Bearer <token>`. Stored in localStorage on the client. No cookies, no refresh tokens in MVP.
+- Because of this, **SSR only for public pages** (landing, browse, product detail, static pages). Authenticated pages (cart checkout, profile, orders, admin) fetch on the client.
+- Roles: `user` and `admin`. A role guard middleware protects `/admin/*` routes on the API. Route guards on the frontend are only for UX, never for security.
+- Passwords hashed with bcrypt (cost 10+). Forgot password uses a random token, stored hashed, expires in 30 minutes, single use.
+
+### Money
+- **All prices are integers in paise** (₹499 = 49900) everywhere: DB, API, frontend state. Format to rupees only in the UI via one helper `formatPrice()`.
+- Currency is INR only.
+
+### Cart
+- Cart lives in **localStorage** (items: `{ productId, quantity }`). No server-side cart in MVP.
+- At checkout, the frontend sends only `{ productId, quantity }[]` and the address. **The backend looks up prices and computes totals. Never trust a price, total or discount from the client.**
+
+## 6. Payment rules (Razorpay) — critical
+
+Flow:
+1. `POST /orders` (auth): validate items, check stock, compute total from DB prices, create Order with status `pending`, create Razorpay order (amount in paise, `receipt` = our order id), store `razorpayOrderId` on the Order, return `{ orderId, razorpayOrderId, amount, currency, keyId }`.
+2. Frontend opens Razorpay Checkout with that data.
+3. On success the frontend calls `POST /payments/verify` with `razorpay_order_id`, `razorpay_payment_id`, `razorpay_signature`. Backend verifies the HMAC-SHA256 signature using the key secret (timing-safe compare), then marks the order `paid`.
+4. **Webhook** `POST /webhooks/razorpay` is the source of truth. Verify `X-Razorpay-Signature` against the **raw body** (use `express.raw` on this route only, before the JSON parser). Handle `payment.captured` / `order.paid`. Must be **idempotent**: processing the same event twice must not double-decrement stock or double-update the order. The webhook must be able to complete an order even if step 3 never happens.
+5. Stock is decremented **only after payment is confirmed**, atomically: `findOneAndUpdate({ _id, stock: { $gte: qty } }, { $inc: { stock: -qty } })`. If stock is insufficient at that moment, mark the order `paid_out_of_stock` / flag it for manual refund. Never go negative.
+6. Order items store a **snapshot** (name, price, image, quantity) so later product changes don't alter history.
+7. Order statuses: `pending → paid → shipped → delivered`, plus `cancelled`, `failed`, `refunded`. Admin can move paid orders forward. Refunds are done from the Razorpay dashboard for MVP.
+8. Always keep Razorpay in **test mode** (`rzp_test_` keys) until I explicitly say we go live.
+
+## 7. Security rules
+
+- `helmet`, CORS restricted to the web origin(s) from env, JSON body size limit, rate limiting on `/auth/*` and `/support`.
+- Validate every request body/query/params with Zod from `@store/shared`. Return 400 with details on failure.
+- Never return password hashes or reset tokens. Never log secrets, tokens or full payment payloads.
+- Escape/limit user-provided text. File upload: images only, max 5MB, via Cloudinary.
+- Don't reveal whether an email exists on login failure or forgot-password.
+
+## 8. Data models (Mongoose)
+
+- **User:** name, email (unique, lowercase), passwordHash, role, phone?, addresses[], createdAt.
+- **Product:** name, slug (unique), description, price (paise), compareAtPrice?, category (string), images[] (url + publicId), stock, isActive, createdAt.
+- **Order:** user, items[] (snapshot), amount, currency, address (snapshot), status, razorpayOrderId, razorpayPaymentId?, paidAt?, webhookEventIds[] (for idempotency), createdAt.
+- **SupportMessage:** name, email, subject, message, user?, createdAt.
+- **ResetToken:** user, tokenHash, expiresAt, usedAt?.
+- Index: Product (slug, category, text index on name/description), Order (user, createdAt), User (email).
+
+## 9. Code conventions
+
+- TypeScript strict. No `any` unless commented why.
+- Files: `kebab-case.ts`; React components `PascalCase.tsx`; one component per file.
+- API structure: `api/src/{config,models,routes,controllers,middleware,services,utils}`, with `app.ts` (builds the Express app, exported for tests) and `server.ts` (starts it).
+- Web structure: `web/src/{routes,components,services,mocks,hooks,lib}`.
+- UI: mobile-first, accessible (labels, focus states, alt text), consistent spacing, clean modern design. Currency formatted with `Intl.NumberFormat('en-IN')`.
+- SEO: every public page sets title, description, Open Graph tags. Product pages include JSON-LD `Product` structured data.
+
+## 10. Environment variables
+
+**api/.env.example**
+```
+NODE_ENV=development
+PORT=4000
+MONGODB_URI=
+JWT_SECRET=
+JWT_EXPIRES_IN=7d
+WEB_ORIGIN=http://localhost:3000
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+RESEND_API_KEY=
+EMAIL_FROM=
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+RAZORPAY_WEBHOOK_SECRET=
+ADMIN_SEED_EMAIL=
+ADMIN_SEED_PASSWORD=
+```
+
+**web/.env.example**
+```
+VITE_API_URL=http://localhost:4000
+API_URL_INTERNAL=http://localhost:4000
+VITE_RAZORPAY_KEY_ID=
+VITE_SITE_URL=http://localhost:3000
+```
+(Validate API env with Zod at startup and fail fast with a clear message.)
+
+## 11. Definition of done (per phase)
+
+- **Phase 1:** every screen exists, works end to end on mock data, looks good on mobile + desktop, has loading/empty/error states, typecheck + lint pass.
+- **Phase 2:** every route in `shared/API.md` is implemented and tested; payment flow works in Razorpay test mode via the API; tests pass.
+- **Phase 3:** web talks to the real API, full buy flow works locally and on the deployed URLs.
+- **Phase 4:** bug list from manual testing is fixed; failure cases are handled.
+- **Phase 5:** hardened, SEO done, monitoring and backups set, README complete.
+
+## 12. Current phase
+
+> **Phase: 1 (UI + mock data)** — update this line manually at the start of each day.
