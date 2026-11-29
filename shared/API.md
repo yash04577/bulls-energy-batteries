@@ -97,9 +97,16 @@ Notes:
 
 Notes:
 
-- `ProductListQuery`: `q`, `category`, `minPrice`, `maxPrice` (paise),
+- `ProductListQuery`: `q`, `ids`, `category`, `minPrice`, `maxPrice` (paise),
   `sort` (`newest` \| `price_asc` \| `price_desc` \| `name_asc`), `page`,
   `pageSize` (max 60, default 12).
+- `ids` is a comma-separated list of product ids and is how the cart resolves
+  its lines in one request. When it is present the other filters are ignored,
+  and ids that no longer exist are omitted rather than erroring — that is how a
+  deleted product drops out of a stale cart.
+- The landing page's "new arrivals" rail and a product page's "related" rail
+  are both this route too (`?sort=newest&pageSize=8` and
+  `?category=…&pageSize=5`); neither needs an endpoint of its own.
 - `q` searches the Product text index on name + description.
 - Only `isActive: true` products are listed or fetched here. An inactive
   product is a `404` on **12**, not a `403` — it should look like it never
@@ -170,6 +177,7 @@ Notes:
 | --- | ------ | --------------------- | ----- | ----------------------------------- | --------------------- | ------------------------------------------------- |
 | 20  | GET    | `/admin/products`     | admin | `ProductListQuery` (query)          | Paginated `Product[]` | –                                                 |
 | 21  | POST   | `/admin/products`     | admin | `CreateProductRequest`              | `Product`             | `409 SLUG_TAKEN`                                  |
+| 21a | GET    | `/admin/products/:id` | admin | –                                   | `Product`             | `404 NOT_FOUND`                                   |
 | 22  | PUT    | `/admin/products/:id` | admin | `UpdateProductRequest`              | `Product`             | `404 NOT_FOUND`, `409 SLUG_TAKEN`                 |
 | 23  | DELETE | `/admin/products/:id` | admin | –                                   | `MessageResponse`     | `404 NOT_FOUND`                                   |
 | 24  | POST   | `/admin/uploads`      | admin | `multipart/form-data`, field `file` | `UploadImageResponse` | `400 FILE_TOO_LARGE`, `400 UNSUPPORTED_FILE_TYPE` |
@@ -178,6 +186,8 @@ Notes:
 
 - **20** differs from **11**: it returns inactive products too, since the admin
   needs to see and edit them.
+- **21a** is how the edit screen loads one product. It must return inactive
+  products as well, which is why it cannot reuse **12**.
 - **21** derives `slug` from `name` when it is omitted, and guarantees
   uniqueness.
 - **24** takes images only, max 5MB, via multer memory storage → Cloudinary,
@@ -227,5 +237,5 @@ connectivity check.
 
 ## Route count
 
-29 routes: 6 auth, 4 profile, 3 public products, 3 user orders, 2 payments,
-1 support, 5 admin products/uploads, 4 admin users/orders, 1 health.
+30 routes: 6 auth, 4 profile, 3 public products, 3 user orders, 2 payments,
+1 support, 6 admin products/uploads, 4 admin users/orders, 1 health.

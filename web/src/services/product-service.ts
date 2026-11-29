@@ -79,6 +79,7 @@ export const productService = {
   async listByIds(ids: string[]): Promise<Product[]> {
     await mockDelay(200, 400)
     if (ids.length === 0) return []
+    // Phase 3: GET /products?ids=${ids.join(',')}
     const wanted = new Set(ids)
     return db.products.filter((p) => wanted.has(p.id))
   },

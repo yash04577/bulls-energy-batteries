@@ -53,6 +53,14 @@ export type ProductSort = z.infer<typeof productSortSchema>
  */
 export const productListQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
+  /**
+   * Comma-separated product ids. Used by the cart to resolve the lines it
+   * stores as `{ productId, quantity }`, so it can show names and prices
+   * without a round trip per item. When present the other filters are
+   * ignored and ids that do not exist are simply omitted from the result —
+   * which is how a deleted product drops out of a stale cart.
+   */
+  ids: z.string().max(2000).optional(),
   category: z.string().trim().max(80).optional(),
   minPrice: z.coerce.number().int().nonnegative().optional(),
   maxPrice: z.coerce.number().int().nonnegative().optional(),

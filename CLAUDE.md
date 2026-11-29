@@ -156,4 +156,7 @@ VITE_SITE_URL=http://localhost:3000
 
 ## 12. Current phase
 
-> **Phase: 1 (UI + mock data)** — update this line manually at the start of each day.
+> **Phase: 2 (backend) — not started** — update this line manually at the start of each day.
+>
+> Phase 1 is complete. See `docs/PROGRESS.md` for the handoff: what was
+> built, the decisions behind it, and what the API has to match.
