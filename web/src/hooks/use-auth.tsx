@@ -1,0 +1,149 @@
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
+import type { AuthResponse, LoginRequest, SignupRequest, User } from '@store/shared'
+import { authService, setMockCurrentUser, userIdFromMockToken } from '@/services/auth-service'
+import { setUnauthorizedHandler } from '@/lib/api-client'
+import {
+  clearSession,
+  getServerTokenSnapshot,
+  getStoredToken,
+  storeSession,
+  storeUser,
+  subscribeAuth,
+} from '@/lib/auth-storage'
+
+/**
+ * Client-side auth state, backed by the single JWT in localStorage
+ * (CLAUDE.md section 5).
+ *
+ * The token itself is read through `useSyncExternalStore`, so SSR renders as
+ * signed out and the client picks up the stored token right after hydration
+ * without a mismatch. The effect below only does the async `/auth/me`
+ * verification — it never sets state synchronously.
+ */
+export type AuthStatus = 'loading' | 'authenticated' | 'anonymous'
+
+interface AuthContextValue {
+  status: AuthStatus
+  user: User | null
+  isAdmin: boolean
+  login: (body: LoginRequest) => Promise<AuthResponse>
+  signup: (body: SignupRequest) => Promise<AuthResponse>
+  logout: () => void
+  /** Replace the cached user after a profile or address change. */
+  setUser: (user: User) => void
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null)
+
+/** The result of verifying one specific token against `/auth/me`. */
+type Verification =
+  { token: string; outcome: 'valid'; user: User } | { token: string; outcome: 'invalid' }
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const token = useSyncExternalStore(subscribeAuth, getStoredToken, getServerTokenSnapshot)
+  const [verification, setVerification] = useState<Verification | null>(null)
+
+  // Verify whichever token is currently stored. Every setState here happens in
+  // an async callback, after the effect body has returned.
+  useEffect(() => {
+    if (!token) return
+    if (verification?.token === token) return
+
+    // Phase 1 only: rebuild the mock service's "current user" from the token.
+    // Phase 3 deletes this — the real API reads the JWT itself.
+    const mockUserId = userIdFromMockToken(token)
+    if (mockUserId) setMockCurrentUser(mockUserId)
+
+    let cancelled = false
+
+    authService
+      .me()
+      .then((user) => {
+        if (cancelled) return
+        storeUser(user)
+        setVerification({ token, outcome: 'valid', user })
+      })
+      .catch(() => {
+        if (cancelled) return
+        setVerification({ token, outcome: 'invalid' })
+        clearSession()
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [token, verification])
+
+  const logout = useCallback(() => {
+    clearSession()
+    setMockCurrentUser(null)
+    setVerification(null)
+  }, [])
+
+  // A 401 from any request means the token is gone or expired.
+  useEffect(() => {
+    setUnauthorizedHandler(logout)
+    return () => setUnauthorizedHandler(null)
+  }, [logout])
+
+  const login = useCallback(async (body: LoginRequest) => {
+    const result = await authService.login(body)
+    setVerification({ token: result.token, outcome: 'valid', user: result.user })
+    storeSession(result.token, result.user)
+    return result
+  }, [])
+
+  const signup = useCallback(async (body: SignupRequest) => {
+    const result = await authService.signup(body)
+    setVerification({ token: result.token, outcome: 'valid', user: result.user })
+    storeSession(result.token, result.user)
+    return result
+  }, [])
+
+  const setUser = useCallback((next: User) => {
+    storeUser(next)
+    setVerification((current) =>
+      current?.outcome === 'valid' ? { ...current, user: next } : current,
+    )
+  }, [])
+
+  const value = useMemo<AuthContextValue>(() => {
+    const current = verification?.token === token ? verification : null
+    const user = current?.outcome === 'valid' ? current.user : null
+
+    const status: AuthStatus = !token
+      ? 'anonymous'
+      : current === null
+        ? 'loading'
+        : current.outcome === 'valid'
+          ? 'authenticated'
+          : 'anonymous'
+
+    return {
+      status,
+      user,
+      isAdmin: user?.role === 'admin',
+      login,
+      signup,
+      logout,
+      setUser,
+    }
+  }, [token, verification, login, signup, logout, setUser])
+
+  return <AuthContext value={value}>{children}</AuthContext>
+}
+
+export function useAuth(): AuthContextValue {
+  const context = use(AuthContext)
+  if (!context) throw new Error('useAuth must be used inside <AuthProvider>')
+  return context
+}

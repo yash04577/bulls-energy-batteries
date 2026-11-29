@@ -2,6 +2,9 @@ import type { ReactNode } from 'react'
 import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from '@tanstack/react-router'
 import { QueryClientProvider } from '@tanstack/react-query'
 import type { RouterContext } from '../router'
+import { AuthProvider } from '@/hooks/use-auth'
+import { ToastProvider } from '@/hooks/use-toast'
+import { Toaster } from '@/components/Toaster'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRouteWithContext<RouterContext>()({
@@ -9,8 +12,12 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'Store' },
-      { name: 'description', content: 'An ecommerce store.' },
+      { title: 'Bulls Energy — Lithium cells, packs and chargers' },
+      {
+        name: 'description',
+        content:
+          'Lithium cells, battery packs, chargers and pack-building parts, shipped across India.',
+      },
     ],
     links: [{ rel: 'stylesheet', href: appCss }],
   }),
@@ -23,7 +30,12 @@ function RootComponent() {
   return (
     <RootDocument>
       <QueryClientProvider client={queryClient}>
-        <Outlet />
+        <AuthProvider>
+          <ToastProvider>
+            <Outlet />
+            <Toaster />
+          </ToastProvider>
+        </AuthProvider>
       </QueryClientProvider>
     </RootDocument>
   )

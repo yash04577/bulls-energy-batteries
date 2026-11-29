@@ -134,3 +134,30 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
 }
+
+/*
+ * Brand accent.
+ *
+ * The palette stays neutral (shadcn's `neutral` base) and everything
+ * expressive comes from a single accent: a charged emerald green, which suits
+ * a battery store and keeps enough contrast for white text on top.
+ *
+ * Overriding `--primary` rather than adding a new token means every component
+ * that already uses `bg-primary` / `text-primary` picks it up automatically.
+ */
+:root {
+  --primary: oklch(0.596 0.145 163.225);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: oklch(0.596 0.145 163.225);
+  --sidebar-primary: oklch(0.596 0.145 163.225);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+
+.dark {
+  /* Lifted for contrast against the dark surface. */
+  --primary: oklch(0.696 0.17 162.48);
+  --primary-foreground: oklch(0.18 0.02 163);
+  --ring: oklch(0.696 0.17 162.48);
+  --sidebar-primary: oklch(0.696 0.17 162.48);
+  --sidebar-primary-foreground: oklch(0.18 0.02 163);
+}
