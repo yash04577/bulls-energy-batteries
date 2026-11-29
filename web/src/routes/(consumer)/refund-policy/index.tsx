@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { PagePlaceholder } from '@/components/PagePlaceholder'
 
-export const Route = createFileRoute('/_shop/refund-policy')({
+export const Route = createFileRoute('/(consumer)/refund-policy/')({
   component: () => (
     <PagePlaceholder
       title="Refund & Cancellation Policy"

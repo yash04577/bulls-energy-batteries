@@ -3,7 +3,7 @@ import { PagePlaceholder } from '@/components/PagePlaceholder'
 import { RequireAuth } from '@/components/RequireAuth'
 
 /** Signed-in only. The guard is UX; the API enforces ownership. */
-export const Route = createFileRoute('/_shop/checkout')({
+export const Route = createFileRoute('/(consumer)/checkout/')({
   component: () => (
     <RequireAuth>
       <PagePlaceholder

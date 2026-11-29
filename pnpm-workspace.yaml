@@ -14,3 +14,4 @@ minimumReleaseAgeExclude:
   - '@tanstack/router-generator@1.169.0'
   - '@tanstack/router-plugin@1.170.0'
   - '@tanstack/start-plugin-core@1.173.0'
+  - '@tanstack/router-cli@1.168.1'

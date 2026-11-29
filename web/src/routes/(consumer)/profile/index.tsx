@@ -3,13 +3,13 @@ import { PagePlaceholder } from '@/components/PagePlaceholder'
 import { RequireAuth } from '@/components/RequireAuth'
 
 /** Signed-in only. The guard is UX; the API enforces ownership. */
-export const Route = createFileRoute('/_shop/orders/')({
+export const Route = createFileRoute('/(consumer)/profile/')({
   component: () => (
     <RequireAuth>
       <PagePlaceholder
-        title="My orders"
+        title="Profile"
         task="task 1.5"
-        description="Order history with status badges and pagination."
+        description="Edit details, manage addresses and change password."
       />
     </RequireAuth>
   ),

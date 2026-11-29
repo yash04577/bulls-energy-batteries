@@ -6,7 +6,7 @@ import { SiteHeader } from '@/components/layout/SiteHeader'
  * Storefront layout: header and footer around every customer-facing page.
  * Pathless, so it adds chrome without adding a URL segment.
  */
-export const Route = createFileRoute('/_shop')({
+export const Route = createFileRoute('/(consumer)')({
   component: ShopLayout,
 })
 
