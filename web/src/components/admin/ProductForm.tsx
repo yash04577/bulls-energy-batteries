@@ -16,7 +16,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Separator } from '@/components/ui/separator'
 import { FormError, FormField } from '@/components/FormField'
 import { ProductImageUploader } from './ProductImageUploader'
-import { formatPrice } from '@/lib/format'
+import { formatPrice, paiseToRupees, rupeesToPaise } from '@/lib/format'
 
 /**
  * Money is typed in **rupees** here because that is what a human reading a
@@ -67,8 +67,9 @@ export function slugify(name: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
-const rupees = (paise: number | undefined) => (paise === undefined ? '' : String(paise / 100))
-const paise = (value: string) => Math.round(Number(value) * 100)
+const rupees = (value: number | undefined) =>
+  value === undefined ? '' : String(paiseToRupees(value))
+const paise = (value: string) => rupeesToPaise(value)
 
 export function ProductForm({
   product,

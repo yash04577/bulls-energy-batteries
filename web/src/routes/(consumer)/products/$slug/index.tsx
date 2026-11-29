@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Check, ChevronRight, Minus, PackageX, Plus, ShoppingCart } from 'lucide-react'
-import { MAX_CART_QUANTITY, type Product } from '@store/shared'
+import { Check, ChevronRight, PackageX, ShoppingCart } from 'lucide-react'
+import type { Product } from '@store/shared'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { ProductCard } from '@/components/ProductCard'
 import { ProductGallery } from '@/components/ProductGallery'
+import { QuantityStepper } from '@/components/QuantityStepper'
 import { EmptyState } from '@/components/EmptyState'
 import { productQueries } from '@/lib/queries'
-import { discountPercent, formatPrice } from '@/lib/format'
+import { discountPercent, formatPrice, priceToDecimalString } from '@/lib/format'
 import { absoluteUrl, canonical, seo } from '@/lib/seo'
 import { isApiError } from '@/lib/api-error'
 import { useCart } from '@/hooks/use-cart'
@@ -22,11 +23,7 @@ function metaDescription(text: string): string {
   return clean.length <= 155 ? clean : `${clean.slice(0, 152).trimEnd()}…`
 }
 
-/**
- * Schema.org Product, so search engines can show price and availability.
- * Prices in JSON-LD are decimal rupees, not paise — this is the one other
- * place besides `formatPrice` that converts.
- */
+/** Schema.org Product, so search engines can show price and availability. */
 function productJsonLd(product: Product) {
   return JSON.stringify({
     '@context': 'https://schema.org',
@@ -40,7 +37,8 @@ function productJsonLd(product: Product) {
       '@type': 'Offer',
       url: absoluteUrl(`/products/${product.slug}`),
       priceCurrency: 'INR',
-      price: (product.price / 100).toFixed(2),
+      // JSON-LD wants plain decimal rupees, not a formatted string.
+      price: priceToDecimalString(product.price),
       availability: product.inStock
         ? 'https://schema.org/InStock'
         : 'https://schema.org/OutOfStock',
@@ -201,42 +199,6 @@ function ProductDetailPage() {
           </div>
         </section>
       ) : null}
-    </div>
-  )
-}
-
-function QuantityStepper({
-  value,
-  onChange,
-  disabled,
-}: {
-  value: number
-  onChange: (next: number) => void
-  disabled?: boolean
-}) {
-  return (
-    <div className="flex items-center gap-1 rounded-lg border p-1">
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="Decrease quantity"
-        disabled={disabled || value <= 1}
-        onClick={() => onChange(value - 1)}
-      >
-        <Minus className="size-4" />
-      </Button>
-      <span aria-live="polite" className="w-10 text-center text-sm font-medium tabular-nums">
-        {value}
-      </span>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="Increase quantity"
-        disabled={disabled || value >= MAX_CART_QUANTITY}
-        onClick={() => onChange(value + 1)}
-      >
-        <Plus className="size-4" />
-      </Button>
     </div>
   )
 }

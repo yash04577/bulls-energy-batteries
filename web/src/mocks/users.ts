@@ -277,7 +277,6 @@ export const mockUsers: User[] = SEEDS.map((seed, i) => ({
   createdAt: daysAgo(200 - i * 7),
 }))
 
-export const mockUsersById = new Map(mockUsers.map((u) => [u.id, u]))
 export const mockUsersByEmail = new Map(mockUsers.map((u) => [u.email, u]))
 
 /** The two accounts the mock auth service signs in. Any password is accepted. */

@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
+import { formatPrice, paiseToRupees, rupeesToPaise } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export interface FilterValues {
@@ -23,9 +24,9 @@ interface ProductFiltersProps {
   onApplied?: () => void
 }
 
-/** Paise ⇄ rupees, only at this boundary: the inputs are rupees, state is paise. */
+/** The inputs are in rupees; everything else here is paise. */
 function toRupeeInput(paise: number | undefined): string {
-  return paise === undefined ? '' : String(Math.round(paise / 100))
+  return paise === undefined ? '' : String(Math.round(paiseToRupees(paise)))
 }
 
 function toPaise(rupees: string): number | undefined {
@@ -33,7 +34,7 @@ function toPaise(rupees: string): number | undefined {
   if (!trimmed) return undefined
   const value = Number(trimmed)
   if (!Number.isFinite(value) || value < 0) return undefined
-  return Math.round(value * 100)
+  return rupeesToPaise(value)
 }
 
 export function ProductFilters({
@@ -216,14 +217,14 @@ export function ActiveFilterChips({
   if (value.minPrice !== undefined) {
     chips.push({
       key: 'min',
-      label: `Over ₹${Math.round(value.minPrice / 100).toLocaleString('en-IN')}`,
+      label: `Over ${formatPrice(value.minPrice)}`,
       clear: () => onChange({ ...value, minPrice: undefined }),
     })
   }
   if (value.maxPrice !== undefined) {
     chips.push({
       key: 'max',
-      label: `Under ₹${Math.round(value.maxPrice / 100).toLocaleString('en-IN')}`,
+      label: `Under ${formatPrice(value.maxPrice)}`,
       clear: () => onChange({ ...value, maxPrice: undefined }),
     })
   }

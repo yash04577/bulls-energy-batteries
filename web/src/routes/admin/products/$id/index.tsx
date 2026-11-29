@@ -11,8 +11,10 @@ import { useToast } from '@/hooks/use-toast'
 import { productQueries } from '@/lib/queries'
 import { adminService } from '@/services'
 import { errorMessage, isApiError } from '@/lib/api-error'
+import { SITE_NAME } from '@/lib/seo'
 
 export const Route = createFileRoute('/admin/products/$id/')({
+  head: () => ({ meta: [{ title: `Edit product — Admin — ${SITE_NAME}` }] }),
   component: EditProductPage,
 })
 

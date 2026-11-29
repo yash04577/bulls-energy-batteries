@@ -4,8 +4,10 @@ import { IndianRupee, Package, ShoppingBag, Users } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { adminService } from '@/services'
 import { formatPrice } from '@/lib/format'
+import { SITE_NAME } from '@/lib/seo'
 
 export const Route = createFileRoute('/admin/')({
+  head: () => ({ meta: [{ title: `Dashboard — Admin — ${SITE_NAME}` }] }),
   component: AdminDashboard,
 })
 
@@ -47,6 +49,7 @@ function AdminDashboard() {
           label="Revenue"
           icon={IndianRupee}
           loading={orders.isPending}
+          failed={orders.isError}
           value={formatPrice(revenue)}
           detail={`${paidOrders.length} paid orders`}
         />
@@ -54,6 +57,7 @@ function AdminDashboard() {
           label="Orders"
           icon={ShoppingBag}
           loading={orders.isPending}
+          failed={orders.isError}
           value={String(orders.data?.total ?? 0)}
           detail={`${needsAction} to ship`}
           to="/admin/orders"
@@ -62,6 +66,7 @@ function AdminDashboard() {
           label="Products"
           icon={Package}
           loading={products.isPending}
+          failed={products.isError}
           value={String(products.data?.total ?? 0)}
           detail={`${products.data?.data.filter((p) => !p.inStock).length ?? 0} out of stock`}
           to="/admin/products"
@@ -70,6 +75,7 @@ function AdminDashboard() {
           label="Users"
           icon={Users}
           loading={users.isPending}
+          failed={users.isError}
           value={String(users.data?.total ?? 0)}
           detail={`${users.data?.data.filter((u) => u.role === 'admin').length ?? 0} admin`}
           to="/admin/users"
@@ -85,6 +91,7 @@ function Stat({
   value,
   detail,
   loading,
+  failed,
   to,
 }: {
   label: string
@@ -92,6 +99,8 @@ function Stat({
   value: string
   detail: string
   loading: boolean
+  /** A failed query must not look like a real zero. */
+  failed: boolean
   to?: '/admin/orders' | '/admin/products' | '/admin/users'
 }) {
   const body = (
@@ -102,10 +111,14 @@ function Stat({
       </div>
       {loading ? (
         <Skeleton className="mt-3 h-7 w-24" />
+      ) : failed ? (
+        <p className="text-muted-foreground mt-3 text-2xl font-semibold">&mdash;</p>
       ) : (
         <p className="mt-3 text-2xl font-semibold tabular-nums">{value}</p>
       )}
-      <p className="text-muted-foreground mt-1 text-xs">{loading ? ' ' : detail}</p>
+      <p className="text-muted-foreground mt-1 text-xs">
+        {loading ? '\u00a0' : failed ? 'Could not load' : detail}
+      </p>
     </>
   )
 

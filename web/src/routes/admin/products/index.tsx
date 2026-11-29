@@ -32,6 +32,7 @@ import { useToast } from '@/hooks/use-toast'
 import { adminService } from '@/services'
 import { errorMessage } from '@/lib/api-error'
 import { formatDate, formatPrice } from '@/lib/format'
+import { SITE_NAME } from '@/lib/seo'
 
 const PAGE_SIZE = 20
 
@@ -41,6 +42,7 @@ interface ProductSearch {
 }
 
 export const Route = createFileRoute('/admin/products/')({
+  head: () => ({ meta: [{ title: `Products — Admin — ${SITE_NAME}` }] }),
   validateSearch: (search: Record<string, unknown>): ProductSearch => {
     const out: ProductSearch = {}
     const q = search.q === undefined || search.q === null ? '' : String(search.q).trim()

@@ -10,8 +10,10 @@ import { OrderStatusSelect } from '@/components/admin/OrderStatusSelect'
 import { adminService } from '@/services'
 import { formatOrderRef } from '@/lib/format'
 import { isApiError } from '@/lib/api-error'
+import { SITE_NAME } from '@/lib/seo'
 
 export const Route = createFileRoute('/admin/orders/$id/')({
+  head: () => ({ meta: [{ title: `Order — Admin — ${SITE_NAME}` }] }),
   component: AdminOrderDetailPage,
 })
 

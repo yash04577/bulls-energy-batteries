@@ -18,6 +18,7 @@ import { TableSkeleton } from '@/components/Skeletons'
 import { Pagination } from '@/components/Pagination'
 import { adminService } from '@/services'
 import { formatDate } from '@/lib/format'
+import { SITE_NAME } from '@/lib/seo'
 
 const PAGE_SIZE = 20
 
@@ -27,6 +28,7 @@ interface UserSearch {
 }
 
 export const Route = createFileRoute('/admin/users/')({
+  head: () => ({ meta: [{ title: `Users — Admin — ${SITE_NAME}` }] }),
   validateSearch: (search: Record<string, unknown>): UserSearch => {
     const out: UserSearch = {}
     const q = search.q === undefined || search.q === null ? '' : String(search.q).trim()

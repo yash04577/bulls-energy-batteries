@@ -58,12 +58,20 @@ export function Pagination({ page, pageSize, total, onPageChange, className }: P
           <ChevronLeft className="size-4" />
         </Button>
 
+        {/*
+          Nine 36px controls do not fit a 360px screen, so the numbered
+          buttons start at `sm` and narrow screens get a compact counter.
+        */}
+        <span className="text-muted-foreground px-2 text-sm whitespace-nowrap sm:hidden">
+          Page {page} of {totalPages}
+        </span>
+
         {pageItems(page, totalPages).map((item, index) =>
           item === 'gap' ? (
             <span
               key={`gap-${index}`}
               aria-hidden="true"
-              className="text-muted-foreground px-1 text-sm"
+              className="text-muted-foreground hidden px-1 text-sm sm:inline"
             >
               &hellip;
             </span>
@@ -72,6 +80,7 @@ export function Pagination({ page, pageSize, total, onPageChange, className }: P
               key={item}
               variant={item === page ? 'default' : 'ghost'}
               size="icon"
+              className="hidden sm:inline-flex"
               aria-label={`Page ${item}`}
               aria-current={item === page ? 'page' : undefined}
               onClick={() => onPageChange(item)}

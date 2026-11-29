@@ -27,6 +27,29 @@ export function formatPrice(paise: number): string {
   return paise % 100 === 0 ? wholeRupees.format(rupees) : withPaise.format(rupees)
 }
 
+/* ------------------------------------------------------------------ */
+/* Paise <-> rupees                                                     */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The only two places paise become rupees and back. Everything else in the
+ * app — state, props, services, URLs — stays in integer paise
+ * (CLAUDE.md section 5), so these exist for exactly two boundaries: a form
+ * where a human types rupees, and machine-readable output such as JSON-LD.
+ */
+export function paiseToRupees(paise: number): number {
+  return paise / 100
+}
+
+export function rupeesToPaise(rupees: number | string): number {
+  return Math.round(Number(rupees) * 100)
+}
+
+/** Plain decimal rupees for machine consumers, e.g. `"899.00"` in JSON-LD. */
+export function priceToDecimalString(paise: number): string {
+  return paiseToRupees(paise).toFixed(2)
+}
+
 /** Percentage saved against a compare-at price, rounded down. `null` if there is no saving. */
 export function discountPercent(price: number, compareAtPrice?: number): number | null {
   if (!compareAtPrice || compareAtPrice <= price) return null

@@ -190,9 +190,3 @@ function buildOrder(seed: OrderSeed, index: number): Order {
 }
 
 export const mockOrders: Order[] = SEEDS.map(buildOrder)
-
-export const mockOrdersById = new Map(mockOrders.map((o) => [o.id, o]))
-
-export function mockOrdersForUser(userIdValue: string): Order[] {
-  return mockOrders.filter((o) => o.userId === userIdValue)
-}

@@ -1,6 +1,7 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router'
 import { AdminShell } from '@/components/layout/AdminShell'
 import { RequireAuth } from '@/components/RequireAuth'
+import { SITE_NAME } from '@/lib/seo'
 
 /**
  * Admin layout. Everything under /admin requires the admin role — except
@@ -10,6 +11,14 @@ import { RequireAuth } from '@/components/RequireAuth'
  * actually protects admin data (CLAUDE.md section 5).
  */
 export const Route = createFileRoute('/admin')({
+  /*
+   * The route guard is UX only, so these URLs are publicly reachable and were
+   * therefore crawlable. Setting `noindex` on the layout means every page
+   * under /admin inherits it, including ones added later.
+   */
+  head: () => ({
+    meta: [{ title: `Admin — ${SITE_NAME}` }, { name: 'robots', content: 'noindex, nofollow' }],
+  }),
   component: AdminLayout,
 })
 

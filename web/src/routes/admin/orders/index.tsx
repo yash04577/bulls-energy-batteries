@@ -27,6 +27,7 @@ import { orderStatusLabel } from '@/components/OrderStatusBadge'
 import { OrderStatusSelect } from '@/components/admin/OrderStatusSelect'
 import { adminService } from '@/services'
 import { formatDate, formatOrderRef, formatPrice } from '@/lib/format'
+import { SITE_NAME } from '@/lib/seo'
 
 const PAGE_SIZE = 20
 
@@ -37,6 +38,7 @@ interface AdminOrderSearch {
 }
 
 export const Route = createFileRoute('/admin/orders/')({
+  head: () => ({ meta: [{ title: `Orders — Admin — ${SITE_NAME}` }] }),
   validateSearch: (search: Record<string, unknown>): AdminOrderSearch => {
     const out: AdminOrderSearch = {}
     const q = search.q === undefined || search.q === null ? '' : String(search.q).trim()

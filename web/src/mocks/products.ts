@@ -280,5 +280,4 @@ export const mockProducts: Product[] = SEEDS.map((seed, i) => ({
   createdAt: daysAgo(SEEDS.length - i),
 }))
 
-export const mockProductsBySlug = new Map(mockProducts.map((p) => [p.slug, p]))
 export const mockProductsById = new Map(mockProducts.map((p) => [p.id, p]))
