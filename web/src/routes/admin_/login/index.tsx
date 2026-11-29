@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { AuthShell } from '@/components/layout/AuthShell'
-import { SignInForm } from '@/components/SignInForm'
+import { LoginForm } from '@/components/LoginForm'
 import { seo } from '@/lib/seo'
 
 /**
@@ -29,7 +29,7 @@ function AdminLoginPage() {
 
   return (
     <AuthShell title="Admin sign in" description="Staff access only.">
-      <SignInForm fallbackRedirect="/admin" redirect={redirect} requireAdmin />
+      <LoginForm fallbackRedirect="/admin" redirect={redirect} requireAdmin />
     </AuthShell>
   )
 }

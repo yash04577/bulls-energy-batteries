@@ -6,6 +6,7 @@ const POLICY_LINKS = [
   { to: '/privacy', label: 'Privacy Policy' },
   { to: '/refund-policy', label: 'Refund & Cancellation' },
   { to: '/shipping-policy', label: 'Shipping Policy' },
+  { to: '/contact', label: 'Contact us' },
 ] as const
 
 const SHOP_LINKS = [

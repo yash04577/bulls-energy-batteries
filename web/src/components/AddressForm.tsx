@@ -3,8 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import type { z } from 'zod'
 import { addressInputSchema, type AddressInput } from '@store/shared'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { cn } from '@/lib/utils'
+import { FormField } from '@/components/FormField'
 
 /**
  * Delivery address form, validated against the **shared** `addressInputSchema`
@@ -43,7 +42,7 @@ export function AddressForm({ id, defaultValues, onSubmit, disabled }: AddressFo
       noValidate
       className="grid gap-4 sm:grid-cols-2"
     >
-      <Field
+      <FormField
         label="Full name"
         name="fullName"
         error={errors.fullName?.message}
@@ -56,9 +55,14 @@ export function AddressForm({ id, defaultValues, onSubmit, disabled }: AddressFo
           aria-invalid={Boolean(errors.fullName)}
           {...register('fullName')}
         />
-      </Field>
+      </FormField>
 
-      <Field label="Phone" name="phone" error={errors.phone?.message} hint="10-digit mobile number">
+      <FormField
+        label="Phone"
+        name="phone"
+        error={errors.phone?.message}
+        hint="10-digit mobile number"
+      >
         <Input
           id="phone"
           inputMode="numeric"
@@ -67,9 +71,9 @@ export function AddressForm({ id, defaultValues, onSubmit, disabled }: AddressFo
           aria-invalid={Boolean(errors.phone)}
           {...register('phone')}
         />
-      </Field>
+      </FormField>
 
-      <Field
+      <FormField
         label="Address line 1"
         name="line1"
         error={errors.line1?.message}
@@ -82,9 +86,9 @@ export function AddressForm({ id, defaultValues, onSubmit, disabled }: AddressFo
           aria-invalid={Boolean(errors.line1)}
           {...register('line1')}
         />
-      </Field>
+      </FormField>
 
-      <Field
+      <FormField
         label="Address line 2"
         name="line2"
         error={errors.line2?.message}
@@ -92,9 +96,9 @@ export function AddressForm({ id, defaultValues, onSubmit, disabled }: AddressFo
         className="sm:col-span-2"
       >
         <Input id="line2" autoComplete="address-line2" disabled={disabled} {...register('line2')} />
-      </Field>
+      </FormField>
 
-      <Field label="City" name="city" error={errors.city?.message}>
+      <FormField label="City" name="city" error={errors.city?.message}>
         <Input
           id="city"
           autoComplete="address-level2"
@@ -102,9 +106,9 @@ export function AddressForm({ id, defaultValues, onSubmit, disabled }: AddressFo
           aria-invalid={Boolean(errors.city)}
           {...register('city')}
         />
-      </Field>
+      </FormField>
 
-      <Field label="State" name="state" error={errors.state?.message}>
+      <FormField label="State" name="state" error={errors.state?.message}>
         <Input
           id="state"
           autoComplete="address-level1"
@@ -112,9 +116,9 @@ export function AddressForm({ id, defaultValues, onSubmit, disabled }: AddressFo
           aria-invalid={Boolean(errors.state)}
           {...register('state')}
         />
-      </Field>
+      </FormField>
 
-      <Field label="PIN code" name="pincode" error={errors.pincode?.message}>
+      <FormField label="PIN code" name="pincode" error={errors.pincode?.message}>
         <Input
           id="pincode"
           inputMode="numeric"
@@ -123,13 +127,13 @@ export function AddressForm({ id, defaultValues, onSubmit, disabled }: AddressFo
           aria-invalid={Boolean(errors.pincode)}
           {...register('pincode')}
         />
-      </Field>
+      </FormField>
 
-      <Field label="Country" name="country" error={errors.country?.message}>
+      <FormField label="Country" name="country" error={errors.country?.message}>
         <Input id="country" autoComplete="country-name" disabled {...register('country')} />
-      </Field>
+      </FormField>
 
-      <Field
+      <FormField
         label="Label"
         name="label"
         error={errors.label?.message}
@@ -138,44 +142,7 @@ export function AddressForm({ id, defaultValues, onSubmit, disabled }: AddressFo
         className="sm:col-span-2"
       >
         <Input id="label" disabled={disabled} {...register('label')} />
-      </Field>
+      </FormField>
     </form>
-  )
-}
-
-function Field({
-  label,
-  name,
-  error,
-  hint,
-  optional,
-  className,
-  children,
-}: {
-  label: string
-  name: string
-  error?: string | undefined
-  hint?: string
-  optional?: boolean
-  className?: string
-  children: React.ReactNode
-}) {
-  const errorId = `${name}-error`
-
-  return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
-      <Label htmlFor={name}>
-        {label}
-        {optional ? <span className="text-muted-foreground font-normal"> (optional)</span> : null}
-      </Label>
-      {children}
-      {error ? (
-        <p id={errorId} role="alert" className="text-destructive text-xs">
-          {error}
-        </p>
-      ) : hint ? (
-        <p className="text-muted-foreground text-xs">{hint}</p>
-      ) : null}
-    </div>
   )
 }

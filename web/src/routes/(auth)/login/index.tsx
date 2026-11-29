@@ -1,9 +1,8 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { AuthShell } from '@/components/layout/AuthShell'
-import { SignInForm } from '@/components/SignInForm'
+import { LoginForm } from '@/components/LoginForm'
 import { seo } from '@/lib/seo'
 
-/** Task 1.5 replaces this with the full login page. */
 export const Route = createFileRoute('/(auth)/login/')({
   validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
     const redirect = typeof search.redirect === 'string' ? search.redirect : undefined
@@ -31,7 +30,7 @@ function LoginPage() {
         </>
       }
     >
-      <SignInForm fallbackRedirect="/" redirect={redirect} />
+      <LoginForm fallbackRedirect="/" redirect={redirect} />
       <p className="mt-4 text-center text-sm">
         <Link to="/forgot-password" className="text-muted-foreground hover:text-foreground">
           Forgot your password?

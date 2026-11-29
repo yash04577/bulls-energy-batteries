@@ -5,6 +5,8 @@ import type { RouterContext } from '../router'
 import { AuthProvider } from '@/hooks/use-auth'
 import { ToastProvider } from '@/hooks/use-toast'
 import { Toaster } from '@/components/Toaster'
+import { ErrorPage } from '@/components/ErrorPage'
+import { NotFoundPage } from '@/components/NotFoundPage'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRouteWithContext<RouterContext>()({
@@ -21,6 +23,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     ],
     links: [{ rel: 'stylesheet', href: appCss }],
   }),
+  // Catch-all for unmatched URLs and for anything a route throws. Both render
+  // with the full storefront chrome, inside the providers below.
+  notFoundComponent: NotFoundPage,
+  errorComponent: ({ error, reset }) => <ErrorPage error={error} reset={reset} />,
   component: RootComponent,
 })
 
