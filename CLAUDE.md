@@ -71,6 +71,7 @@ Login, Product CRUD (with image upload), User listing, Order listing (with statu
 ### Money
 - **All prices are integers in paise** (₹499 = 49900) everywhere: DB, API, frontend state. Format to rupees only in the UI via one helper `formatPrice()`.
 - Currency is INR only.
+- **No shipping charge and no discounts in the MVP.** An order total is exactly the sum of its items; delivery is arranged manually outside the app.
 
 ### Cart
 - Cart lives in **localStorage** (items: `{ productId, quantity }`). No server-side cart in MVP.
@@ -79,13 +80,13 @@ Login, Product CRUD (with image upload), User listing, Order listing (with statu
 ## 6. Payment rules (Razorpay) — critical
 
 Flow:
-1. `POST /orders` (auth): validate items, check stock, compute total from DB prices, create Order with status `pending`, create Razorpay order (amount in paise, `receipt` = our order id), store `razorpayOrderId` on the Order, return `{ orderId, razorpayOrderId, amount, currency, keyId }`.
+1. `POST /orders` (auth): validate items, check each product is active and `inStock`, compute total from DB prices, create Order with status `pending`, create Razorpay order (amount in paise, `receipt` = our order id), store `razorpayOrderId` on the Order, return `{ orderId, razorpayOrderId, amount, currency, keyId }`.
 2. Frontend opens Razorpay Checkout with that data.
 3. On success the frontend calls `POST /payments/verify` with `razorpay_order_id`, `razorpay_payment_id`, `razorpay_signature`. Backend verifies the HMAC-SHA256 signature using the key secret (timing-safe compare), then marks the order `paid`.
-4. **Webhook** `POST /webhooks/razorpay` is the source of truth. Verify `X-Razorpay-Signature` against the **raw body** (use `express.raw` on this route only, before the JSON parser). Handle `payment.captured` / `order.paid`. Must be **idempotent**: processing the same event twice must not double-decrement stock or double-update the order. The webhook must be able to complete an order even if step 3 never happens.
-5. Stock is decremented **only after payment is confirmed**, atomically: `findOneAndUpdate({ _id, stock: { $gte: qty } }, { $inc: { stock: -qty } })`. If stock is insufficient at that moment, mark the order `paid_out_of_stock` / flag it for manual refund. Never go negative.
+4. **Webhook** `POST /webhooks/razorpay` is the source of truth. Verify `X-Razorpay-Signature` against the **raw body** (use `express.raw` on this route only, before the JSON parser). Handle `payment.captured` / `order.paid`. Must be **idempotent**: processing the same event twice must not double-update the order. The webhook must be able to complete an order even if step 3 never happens.
+5. **No stock counts.** Availability is the boolean `inStock`, which the admin toggles by hand. It is checked at order creation and nothing is decremented when payment is confirmed, so there is no stock race to guard against.
 6. Order items store a **snapshot** (name, price, image, quantity) so later product changes don't alter history.
-7. Order statuses: `pending → paid → shipped → delivered`, plus `cancelled`, `failed`, `refunded`. Admin can move paid orders forward. Refunds are done from the Razorpay dashboard for MVP.
+7. Order statuses: `pending → paid → shipped → delivered`, plus `cancelled`, `failed`, `refunded`. Admin can move paid orders forward; the allowed moves live in `ADMIN_ORDER_STATUS_TRANSITIONS` in `@store/shared`. Delivery is arranged **manually** outside the app, so `shipped`/`delivered` just record what the admin did. Refunds are done from the Razorpay dashboard for MVP.
 8. Always keep Razorpay in **test mode** (`rzp_test_` keys) until I explicitly say we go live.
 
 ## 7. Security rules
@@ -99,7 +100,7 @@ Flow:
 ## 8. Data models (Mongoose)
 
 - **User:** name, email (unique, lowercase), passwordHash, role, phone?, addresses[], createdAt.
-- **Product:** name, slug (unique), description, price (paise), compareAtPrice?, category (string), images[] (url + publicId), stock, isActive, createdAt.
+- **Product:** name, slug (unique), description, price (paise), compareAtPrice?, category (string), images[] (url + publicId), inStock (boolean), isActive, createdAt.
 - **Order:** user, items[] (snapshot), amount, currency, address (snapshot), status, razorpayOrderId, razorpayPaymentId?, paidAt?, webhookEventIds[] (for idempotency), createdAt.
 - **SupportMessage:** name, email, subject, message, user?, createdAt.
 - **ResetToken:** user, tokenHash, expiresAt, usedAt?.

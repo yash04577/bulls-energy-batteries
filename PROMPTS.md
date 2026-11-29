@@ -101,7 +101,7 @@ Make everything responsive. Run typecheck and lint.
 ```
 Phase 1, task 1.4.
 
-1. Cart page: items with quantity controls, remove, order summary (subtotal, shipping rule: free above ₹999 else ₹49, total), empty state, checkout button.
+1. Cart page: items with quantity controls, remove, order summary (item total only — there is no shipping charge or discount), empty state, checkout button.
 2. Checkout (/checkout, auth required): address form with react-hook-form + Zod (use the Address schema), saved address picker from the user's profile, order summary, "Pay now" button. For now, Pay now calls paymentService mock which simulates a Razorpay success after 1.5s (we integrate the real Razorpay Checkout in Phase 3), then redirects to the confirmation page. Handle the failure/cancel path too.
 3. Order confirmation (/orders/$id/confirmation).
 4. Make sure the cart persists across refresh and clears after a successful order.
@@ -128,7 +128,7 @@ Run typecheck and lint.
 Phase 1, task 1.6. Build the admin panel under /admin using the admin layout.
 
 1. Admin login page (/admin/login). No signup page.
-2. Product management: table with search + pagination, create/edit form (name, slug auto-generated, description, price in ₹ converted to paise, category, stock, active toggle, multi-image upload UI with preview — mock upload for now), delete with confirm dialog.
+2. Product management: table with search + pagination, create/edit form (name, slug auto-generated, description, price in ₹ converted to paise, category, in-stock toggle, active toggle, multi-image upload UI with preview — mock upload for now), delete with confirm dialog.
 3. User listing: table with search, role badge, joined date, order count (read-only).
 4. Order listing: table with filters by status, search by order id/email, a status dropdown to move an order forward (paid → shipped → delivered, or cancelled), and an order detail drawer/page showing items, address, payment info.
 5. Make all tables usable on tablet width.
@@ -199,17 +199,17 @@ Write tests for product filtering/pagination, admin-only protection, invalid sta
 ```
 Phase 2, task 2.4. Implement the Razorpay payment flow EXACTLY as described in CLAUDE.md section 6.
 
-1. POST /orders: validate items, check products are active and in stock, compute amounts from DB prices (shipping rule: free above ₹999 else ₹49, in paise), create Order (pending) with item + address snapshots, create the Razorpay order, store razorpayOrderId, return the data the frontend needs for Checkout.
-2. POST /payments/verify: verify HMAC signature with timing-safe compare, only for the logged-in user's own order; mark paid (idempotently); decrement stock atomically.
+1. POST /orders: validate items, check products are active and `inStock`, compute the amount from DB prices (sum of items; no shipping, no discounts), create Order (pending) with item + address snapshots, create the Razorpay order, store razorpayOrderId, return the data the frontend needs for Checkout.
+2. POST /payments/verify: verify HMAC signature with timing-safe compare, only for the logged-in user's own order; mark paid (idempotently).
 3. POST /webhooks/razorpay: raw body, verify X-Razorpay-Signature using RAZORPAY_WEBHOOK_SECRET, handle payment.captured / order.paid / payment.failed, idempotent (use event id stored on the order), can complete an order that /verify never completed.
-4. Put the "mark order paid + decrement stock" logic in ONE service function used by both /verify and the webhook, so the logic can't diverge. It must be safe to call twice.
+4. Put the "mark order paid" logic in ONE service function used by both /verify and the webhook, so the logic can't diverge. It must be safe to call twice.
 5. Mock the Razorpay SDK in tests.
 
-Tests (required): price tampering (client sends a fake price → ignored), out-of-stock at order creation, invalid signature rejected, valid signature marks paid, verify called twice doesn't double-decrement stock, webhook called twice doesn't double-decrement, webhook completes an order without /verify, concurrent orders for the last unit never make stock negative.
+Tests (required): price tampering (client sends a fake price → ignored), ordering a product that is not `inStock` or not active is rejected, invalid signature rejected, valid signature marks paid, verify called twice is idempotent, webhook called twice is idempotent, webhook completes an order without /verify.
 
 Run typecheck, lint, tests. Then write docs/payments.md describing the flow and how to test it with ngrok and Razorpay test cards.
 ```
-**Review this code yourself line by line** (signature verification, amount calculation, stock logic). Then test once manually with ngrok + the webhook registered in the Razorpay dashboard (test mode).
+**Review this code yourself line by line** (signature verification, amount calculation, idempotency). Then test once manually with ngrok + the webhook registered in the Razorpay dashboard (test mode).
 
 ### Task 2.5 — API verification
 ```

@@ -1,0 +1,97 @@
+import { z } from 'zod'
+import { idSchema, isoDateSchema, paiseSchema } from './common'
+
+export const productImageSchema = z.object({
+  url: z.url(),
+  /** Cloudinary public id, needed to delete the image later. */
+  publicId: z.string().min(1),
+  alt: z.string().max(200).optional(),
+})
+
+export type ProductImage = z.infer<typeof productImageSchema>
+
+export const slugSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(140)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug may contain lowercase letters, numbers and hyphens')
+
+export const productSchema = z.object({
+  id: idSchema,
+  name: z.string().trim().min(2).max(140),
+  slug: slugSchema,
+  description: z.string().trim().min(1).max(5000),
+  /** Selling price, in paise. */
+  price: paiseSchema,
+  /** Optional struck-through "was" price, in paise. */
+  compareAtPrice: paiseSchema.optional(),
+  category: z.string().trim().min(1).max(80),
+  images: z.array(productImageSchema).default([]),
+  /**
+   * Availability is a simple flag the admin toggles — we do not track stock
+   * counts, so nothing is decremented when an order is paid.
+   */
+  inStock: z.boolean(),
+  /** Hidden from the storefront entirely when false. */
+  isActive: z.boolean(),
+  createdAt: isoDateSchema,
+})
+
+export type Product = z.infer<typeof productSchema>
+
+/* ------------------------------------------------------------------ */
+/* Public list query                                                   */
+/* ------------------------------------------------------------------ */
+
+export const productSortSchema = z.enum(['newest', 'price_asc', 'price_desc', 'name_asc'])
+export type ProductSort = z.infer<typeof productSortSchema>
+
+/**
+ * GET /products query string. Every value arrives as a string, so numbers are
+ * coerced. All filters are optional; defaults give the plain first page.
+ */
+export const productListQuerySchema = z.object({
+  q: z.string().trim().max(120).optional(),
+  category: z.string().trim().max(80).optional(),
+  minPrice: z.coerce.number().int().nonnegative().optional(),
+  maxPrice: z.coerce.number().int().nonnegative().optional(),
+  sort: productSortSchema.default('newest'),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(60).default(12),
+})
+
+export type ProductListQuery = z.infer<typeof productListQuerySchema>
+
+/* ------------------------------------------------------------------ */
+/* Admin write bodies                                                  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Admin create body. `id` and `createdAt` are server-owned and deliberately
+ * absent so they cannot be mass-assigned. Slug is optional — the server
+ * derives it from the name when omitted.
+ */
+export const createProductRequestSchema = z.object({
+  name: productSchema.shape.name,
+  slug: slugSchema.optional(),
+  description: productSchema.shape.description,
+  price: paiseSchema,
+  compareAtPrice: paiseSchema.optional(),
+  category: productSchema.shape.category,
+  images: z.array(productImageSchema).default([]),
+  inStock: z.boolean().default(true),
+  isActive: z.boolean().default(true),
+})
+
+export type CreateProductRequest = z.infer<typeof createProductRequestSchema>
+
+/** Admin update body: any subset of the create body. */
+export const updateProductRequestSchema = createProductRequestSchema.partial()
+
+export type UpdateProductRequest = z.infer<typeof updateProductRequestSchema>
+
+/** Response of POST /admin/uploads. */
+export const uploadImageResponseSchema = productImageSchema.pick({ url: true, publicId: true })
+
+export type UploadImageResponse = z.infer<typeof uploadImageResponseSchema>

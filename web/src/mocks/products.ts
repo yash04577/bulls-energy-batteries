@@ -1,0 +1,284 @@
+import type { Product } from '@store/shared'
+import { daysAgo, productId } from './ids'
+
+/**
+ * 24 mock products across 4 categories: lithium cells, assembled packs,
+ * chargers, and the BMS/accessory parts that go with them.
+ *
+ * Prices are integers in **paise** (₹1,499 === 149900). Images are seeded
+ * picsum URLs so they are stable, free and need no API key.
+ *
+ * Availability is the boolean `inStock` — we do not track stock counts.
+ *
+ * This is placeholder data for Phase 1. The Phase 2 `seed:products` script
+ * loads the same catalogue into Mongo, so keep the two in step.
+ */
+export const MOCK_CATEGORIES = [
+  'Lithium Cells',
+  'Battery Packs',
+  'Chargers',
+  'BMS & Accessories',
+] as const
+
+type Seed = {
+  name: string
+  slug: string
+  description: string
+  price: number
+  compareAtPrice?: number
+  category: (typeof MOCK_CATEGORIES)[number]
+  inStock?: boolean
+  isActive?: boolean
+  imageCount?: number
+}
+
+const SEEDS: Seed[] = [
+  // -------------------------------------------------------------- Lithium Cells
+  {
+    name: 'Samsung INR18650-35E 3500mAh Cell',
+    slug: 'samsung-inr18650-35e-3500mah-cell',
+    description:
+      'The workhorse 18650 for pack building. 3500mAh at a steady 8A continuous draw, with the consistent capacity between cells that matters when you are putting a dozen of them in series. Flat top, genuine Samsung SDI stock with matching date codes.',
+    price: 49900,
+    compareAtPrice: 59900,
+    category: 'Lithium Cells',
+    imageCount: 3,
+  },
+  {
+    name: 'Molicel P42A 21700 4200mAh 45A Cell',
+    slug: 'molicel-p42a-21700-4200mah-45a-cell',
+    description:
+      'A high-drain 21700 for builds that actually pull current — e-scooters, power tools, high-output torches. 45A continuous with a flat discharge curve and far less sag under load than the usual 21700s at this capacity.',
+    price: 89900,
+    category: 'Lithium Cells',
+    imageCount: 2,
+  },
+  {
+    name: 'LiFePO4 32700 6000mAh 3.2V Cell',
+    slug: 'lifepo4-32700-6000mah-3-2v-cell',
+    description:
+      'LiFePO4 chemistry, so you trade some energy density for a long cycle life and a much safer thermal profile. Rated beyond 2000 cycles at 80% depth of discharge, which makes it the sensible choice for solar storage that sits in a hot room.',
+    price: 64900,
+    category: 'Lithium Cells',
+    imageCount: 2,
+  },
+  {
+    name: 'EVE LF105 105Ah LiFePO4 Prismatic Cell',
+    slug: 'eve-lf105-105ah-lifepo4-prismatic-cell',
+    description:
+      'Grade A prismatic cell for serious home and solar storage. Supplied with matched internal resistance and voltage so a 4S or 16S bank balances sensibly from day one. Includes busbars and terminal bolts.',
+    price: 699900,
+    compareAtPrice: 799900,
+    category: 'Lithium Cells',
+    inStock: false,
+    imageCount: 3,
+  },
+  {
+    name: '3.7V 5000mAh Li-Po Pouch Cell',
+    slug: '3-7v-5000mah-li-po-pouch-cell',
+    description:
+      'A flat pouch cell for projects where a cylindrical cell will not fit. Comes with a protection circuit already fitted and 100mm pre-tinned leads, so it drops straight into a custom enclosure.',
+    price: 74900,
+    category: 'Lithium Cells',
+  },
+  {
+    name: 'Samsung INR21700-50E 5000mAh Cell',
+    slug: 'samsung-inr21700-50e-5000mah-cell',
+    description:
+      'High-capacity 21700 for range-first builds where weight matters more than peak current. 5000mAh at a sane 9.8A continuous. The default choice for e-bike packs that are about distance, not acceleration.',
+    price: 69900,
+    category: 'Lithium Cells',
+    imageCount: 2,
+  },
+
+  // -------------------------------------------------------------- Battery Packs
+  {
+    name: '48V 13Ah E-Bike Lithium Pack',
+    slug: '48v-13ah-e-bike-lithium-pack',
+    description:
+      'A 13S4P pack built on Samsung cells with a 40A BMS, shrink-wrapped and pressure tested. Fits most downtube and rear-rack mounts, and ships with an XT60 discharge lead plus a matching charge port.',
+    price: 2499900,
+    compareAtPrice: 2799900,
+    category: 'Battery Packs',
+    imageCount: 3,
+  },
+  {
+    name: '36V 10.4Ah E-Cycle Downtube Pack',
+    slug: '36v-10-4ah-e-cycle-downtube-pack',
+    description:
+      'The common replacement size for Indian e-cycles, in the standard Hailong case with a key lock and a four-LED charge gauge. 10S4P with a 20A BMS and a USB port on the side for a phone.',
+    price: 1699900,
+    category: 'Battery Packs',
+    imageCount: 2,
+  },
+  {
+    name: '12V 100Ah LiFePO4 Solar Pack',
+    slug: '12v-100ah-lifepo4-solar-pack',
+    description:
+      'A drop-in replacement for a 12V lead-acid bank at about a third of the weight, with a built-in BMS handling balancing, low-temperature cut-off and over-current. Suited to solar storage, inverters and caravans.',
+    price: 3299900,
+    category: 'Battery Packs',
+    imageCount: 3,
+  },
+  {
+    name: '11.1V 2200mAh 3S Li-ion Pack',
+    slug: '11-1v-2200mah-3s-li-ion-pack',
+    description:
+      'A small 3S pack for robotics, drones and instrument projects. Protection circuit fitted, JST connector, and a balance lead so you can charge it properly rather than hoping for the best.',
+    price: 129900,
+    category: 'Battery Packs',
+  },
+  {
+    name: '24V 20Ah LiFePO4 Inverter Pack',
+    slug: '24v-20ah-lifepo4-inverter-pack',
+    description:
+      'An 8S LiFePO4 pack sized for small inverters and backup lighting. Long cycle life and a flat voltage curve, so your inverter sees a stable supply almost all the way down instead of tapering early.',
+    price: 1849900,
+    category: 'Battery Packs',
+    imageCount: 2,
+  },
+  {
+    name: '7.4V 4400mAh 2S2P Custom Pack',
+    slug: '7-4v-4400mah-2s2p-custom-pack',
+    description:
+      'Spot-welded 2S2P on pure nickel with a protection board and 150mm silicone leads. A straightforward building block for handheld equipment, portable audio and test gear.',
+    price: 149900,
+    category: 'Battery Packs',
+  },
+
+  // ------------------------------------------------------------------- Chargers
+  {
+    name: '54.6V 2A E-Bike Lithium Charger',
+    slug: '54-6v-2a-e-bike-lithium-charger',
+    description:
+      'The correct charger for a 13S / 48V lithium pack, terminating at 54.6V exactly as it should. Aluminium case, cooling fan, and a status LED that turns green only when the pack is genuinely full.',
+    price: 189900,
+    category: 'Chargers',
+    imageCount: 2,
+  },
+  {
+    name: '42V 2A Li-ion Charger',
+    slug: '42v-2a-li-ion-charger',
+    description:
+      'For 10S / 36V packs, the usual e-cycle and scooter size. Reverse-polarity and short-circuit protected, with a standard DC barrel connector and an IEC mains lead included.',
+    price: 129900,
+    category: 'Chargers',
+  },
+  {
+    name: '14.6V 10A LiFePO4 Smart Charger',
+    slug: '14-6v-10a-lifepo4-smart-charger',
+    description:
+      'A proper LiFePO4 profile charger for 4S banks — 14.6V, not the 16.8V a Li-ion charger would push. Three-stage charging with a hold at absorption, which is what gets a solar bank genuinely balanced.',
+    price: 349900,
+    category: 'Chargers',
+    imageCount: 2,
+  },
+  {
+    name: '4-Bay 18650 Smart Charger',
+    slug: '4-bay-18650-smart-charger',
+    description:
+      'Charges four cells independently, each bay reporting its own voltage and current. Takes 18650, 21700 and 26650 with adjustable sled contacts, and stops at 4.20V rather than drifting over.',
+    price: 119900,
+    compareAtPrice: 149900,
+    category: 'Chargers',
+    imageCount: 2,
+  },
+  {
+    name: '65W GaN USB-C Wall Charger',
+    slug: '65w-gan-usb-c-wall-charger',
+    description:
+      'GaN internals keep this about the size of a matchbox at 65W. Two USB-C ports and one USB-A sharing power intelligently — the bench charger for everything that is not a battery pack.',
+    price: 229900,
+    category: 'Chargers',
+  },
+  {
+    name: '8-Bay Universal Li-ion Analyser Charger',
+    slug: '8-bay-universal-li-ion-analyser-charger',
+    description:
+      'Charge, discharge and capacity-test eight cells at once, with a read-out of actual measured mAh per bay. The tool you want before building a pack, so you are matching cells on real numbers instead of printed claims.',
+    price: 449900,
+    category: 'Chargers',
+    imageCount: 3,
+  },
+
+  // ---------------------------------------------------------- BMS & Accessories
+  {
+    name: '13S 48V 40A Smart BMS with Bluetooth',
+    slug: '13s-48v-40a-smart-bms-with-bluetooth',
+    description:
+      'Active balancing with per-cell voltages readable over Bluetooth, so you can see the weak cell instead of guessing. 40A continuous with configurable over-current, over-discharge and temperature cut-offs.',
+    price: 329900,
+    category: 'BMS & Accessories',
+    imageCount: 3,
+  },
+  {
+    name: '4S 12V 100A LiFePO4 BMS',
+    slug: '4s-12v-100a-lifepo4-bms',
+    description:
+      'A 100A common-port BMS for 4S LiFePO4 banks, with balance leads and a temperature probe included. Sized for inverter loads where the surge current is well above the steady draw.',
+    price: 219900,
+    category: 'BMS & Accessories',
+    imageCount: 2,
+  },
+  {
+    name: 'Pure Nickel Strip 0.15 x 8mm (5m)',
+    slug: 'pure-nickel-strip-0-15-x-8mm-5m',
+    description:
+      'Genuine pure nickel, not nickel-plated steel — it welds cleanly and runs far cooler under load. 5 metres on a roll, the right size for most 18650 and 21700 pack work.',
+    price: 89900,
+    category: 'BMS & Accessories',
+  },
+  {
+    name: '18650 Cell Holder 4x5 Grid (10-pack)',
+    slug: '18650-cell-holder-4x5-grid-10-pack',
+    description:
+      'ABS holders that clip together in any direction, keeping cells spaced for airflow and stopping them shifting inside the pack. Ten grids, enough for a 200-cell build.',
+    price: 49900,
+    category: 'BMS & Accessories',
+  },
+  {
+    name: 'Spot Welder Pen Kit for Battery Packs',
+    slug: 'spot-welder-pen-kit-for-battery-packs',
+    description:
+      'A handheld welder pen with adjustable power across 10 levels and replaceable probe tips. Makes consistent welds through 0.15mm nickel — the honest alternative to soldering directly onto cells.',
+    price: 599900,
+    category: 'BMS & Accessories',
+    inStock: false,
+    imageCount: 2,
+  },
+  {
+    name: 'XT60 / XT90 Connector Pair (5-pack)',
+    slug: 'xt60-xt90-connector-pair-5-pack',
+    description:
+      'Five matched male and female pairs with heat shrink included. Gold-plated contacts rated to 60A and 90A respectively, for pack leads that get plugged and unplugged a lot.',
+    price: 59900,
+    category: 'BMS & Accessories',
+    isActive: false,
+  },
+]
+
+function imagesFor(slug: string, count: number) {
+  return Array.from({ length: count }, (_, i) => ({
+    url: `https://picsum.photos/seed/${slug}-${i + 1}/800/800`,
+    publicId: `store/products/${slug}-${i + 1}`,
+    alt: `Product image ${i + 1}`,
+  }))
+}
+
+export const mockProducts: Product[] = SEEDS.map((seed, i) => ({
+  id: productId(i + 1),
+  name: seed.name,
+  slug: seed.slug,
+  description: seed.description,
+  price: seed.price,
+  ...(seed.compareAtPrice === undefined ? {} : { compareAtPrice: seed.compareAtPrice }),
+  category: seed.category,
+  images: imagesFor(seed.slug, seed.imageCount ?? 1),
+  inStock: seed.inStock ?? true,
+  isActive: seed.isActive ?? true,
+  // Newest first when sorted by createdAt descending.
+  createdAt: daysAgo(SEEDS.length - i),
+}))
+
+export const mockProductsBySlug = new Map(mockProducts.map((p) => [p.slug, p]))
+export const mockProductsById = new Map(mockProducts.map((p) => [p.id, p]))
