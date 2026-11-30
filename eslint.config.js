@@ -13,6 +13,8 @@ export default tseslint.config(
       '**/.output/**',
       '**/.nitro/**',
       '**/.tanstack/**',
+      '**/.wrangler/**',
+      '**/worker-configuration.d.ts',
       '**/coverage/**',
       '**/routeTree.gen.ts',
     ],

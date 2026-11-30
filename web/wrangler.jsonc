@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "store-web",
+  "compatibility_date": "2026-11-29",
+  // nodejs_compat makes the Worker's `vars` and secrets readable through
+  // `process.env`, which is how `src/lib/api-client.ts` picks up
+  // API_URL_INTERNAL during SSR.
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "@tanstack/react-start/server-entry",
+  "observability": {
+    "enabled": true,
+  },
+  // The Vite plugin enables this by default, which adds ~4.4 MB of source maps
+  // to every upload. Off keeps deploys small; stack traces in the dashboard are
+  // minified as a result. Flip it back on if you need to debug a prod error.
+  "upload_source_maps": false,
+  "vars": {
+    // Runtime (SSR) only. Override per environment in the Cloudflare
+    // dashboard or with `wrangler deploy --var`. Everything VITE_* is inlined
+    // at build time instead — see .env.example.
+    "API_URL_INTERNAL": "http://localhost:4000",
+  },
+}
