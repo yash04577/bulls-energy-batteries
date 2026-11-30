@@ -1,5 +1,8 @@
 # PROGRESS.md — handoff after Phase 1
 
+> **Phase 2 is done.** The backend handoff is `docs/PHASE-2-HANDOFF.md`. This
+> file is still the reference for the **web** app, which Phase 3 rewires.
+
 For whoever picks up **Phase 2 (backend)**. Read `CLAUDE.md` first; this covers
 what already exists, why it is shaped the way it is, and what the API has to
 match.

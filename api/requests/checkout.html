@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Checkout Harness</title>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff; --fg: #18181b; --muted: #71717a; --line: #e4e4e7;
+        --accent: #2563eb; --ok: #15803d; --bad: #b91c1c; --card: #fafafa;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a0a0b; --fg: #fafafa; --muted: #a1a1aa; --line: #27272a;
+          --accent: #60a5fa; --ok: #4ade80; --bad: #f87171; --card: #18181b;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; padding: 24px 16px; background: var(--bg); color: var(--fg);
+        font: 15px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      main { max-width: 560px; margin: 0 auto; }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      p.sub { color: var(--muted); margin: 0 0 24px; font-size: 14px; }
+      fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin: 0 0 16px; background: var(--card); }
+      legend { font-weight: 600; font-size: 13px; padding: 0 6px; }
+      label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+      input, select {
+        width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 7px;
+        background: var(--bg); color: var(--fg); font: inherit; font-size: 14px;
+      }
+      button {
+        width: 100%; padding: 11px; margin-top: 14px; border: 0; border-radius: 7px;
+        background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+      }
+      button:disabled { opacity: .5; cursor: not-allowed; }
+      button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+      #log {
+        white-space: pre-wrap; word-break: break-word; font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+        background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+        padding: 14px; max-height: 360px; overflow: auto; margin-top: 16px;
+      }
+      .ok { color: var(--ok); } .bad { color: var(--bad); } .dim { color: var(--muted); }
+      .cards { font-size: 13px; color: var(--muted); margin-top: 8px; }
+      code { background: var(--card); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--line); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Checkout harness</h1>
+      <p class="sub">
+        Drives the real flow: <code>POST /orders</code> → Razorpay Checkout →
+        <code>POST /payments/verify</code> → poll the order.
+      </p>
+
+      <fieldset>
+        <legend>1 · API and account</legend>
+        <label for="api">API base URL</label>
+        <input id="api" value="https://bulls-energy-batteries.onrender.com" />
+        <label for="email">Email (a new account is created if it does not exist)</label>
+        <input id="email" />
+        <label for="password">Password</label>
+        <input id="password" type="password" value="harness-test-password" />
+        <button id="signin">Sign in or sign up</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>2 · What to buy</legend>
+        <label for="product">Product (in-stock only)</label>
+        <select id="product"><option>Sign in first</option></select>
+        <label for="qty">Quantity</label>
+        <input id="qty" type="number" value="1" min="1" max="99" />
+        <button id="pay" disabled>Pay with Razorpay</button>
+        <p class="cards">
+          Test cards — success <code>4111 1111 1111 1111</code>, failure
+          <code>4000 0000 0000 0002</code>. Any future expiry, any CVV.
+          UPI: <code>success@razorpay</code> / <code>failure@razorpay</code>.
+        </p>
+      </fieldset>
+
+      <button id="clear" class="secondary">Clear log</button>
+      <div id="log" class="dim">Ready.</div>
+    </main>
+
+    <script>
+      const $ = (id) => document.getElementById(id)
+      const logEl = $('log')
+      let token = null
+      let user = null
+
+      $('email').value = `harness-${Date.now()}@example.com`
+
+      function log(msg, cls = '') {
+        const t = new Date().toLocaleTimeString()
+        logEl.innerHTML += `\n<span class="dim">${t}</span> <span class="${cls}">${msg}</span>`
+        logEl.scrollTop = logEl.scrollHeight
+      }
+      const show = (o) => `<span class="dim">${JSON.stringify(o, null, 2)}</span>`
+
+      async function api(path, { method = 'GET', body } = {}) {
+        const res = await fetch($('api').value.replace(/\/+$/, '') + path, {
+          method,
+          headers: {
+            ...(body ? { 'Content-Type': 'application/json' } : {}),
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        })
+        const json = await res.json().catch(() => ({}))
+        if (!res.ok) {
+          const err = new Error(json?.error?.message || res.statusText)
+          err.code = json?.error?.code
+          err.status = res.status
+          throw err
+        }
+        return json
+      }
+
+      $('clear').onclick = () => (logEl.innerHTML = 'Ready.')
+
+      $('signin').onclick = async () => {
+        const email = $('email').value.trim()
+        const password = $('password').value
+        try {
+          log(`Signing in as ${email} …`)
+          let auth
+          try {
+            auth = await api('/auth/login', { method: 'POST', body: { email, password } })
+            log('Logged in to an existing account.', 'ok')
+          } catch (err) {
+            if (err.code !== 'INVALID_CREDENTIALS') throw err
+            log('No such account — signing up instead.', 'dim')
+            auth = await api('/auth/signup', {
+              method: 'POST',
+              body: { name: 'Checkout Harness', email, password },
+            })
+            log('Account created.', 'ok')
+          }
+          token = auth.data.token
+          user = auth.data.user
+          log(`Token held. role=${user.role}`, 'ok')
+
+          const list = await api('/products?pageSize=60')
+          const inStock = list.data.filter((p) => p.inStock)
+          $('product').innerHTML = inStock
+            .map((p) => `<option value="${p.id}">${p.name} — ₹${(p.price / 100).toLocaleString('en-IN')}</option>`)
+            .join('')
+          $('pay').disabled = inStock.length === 0
+          log(`Loaded ${inStock.length} in-stock products.`, 'ok')
+        } catch (err) {
+          log(`Failed: ${err.code || ''} ${err.message}`, 'bad')
+          if (String(err.message).includes('Failed to fetch')) {
+            log('That is usually CORS. Serve this page from the origin in WEB_ORIGIN.', 'bad')
+          }
+        }
+      }
+
+      $('pay').onclick = async () => {
+        $('pay').disabled = true
+        try {
+          const productId = $('product').value
+          const quantity = Number($('qty').value)
+
+          log(`POST /orders — ${quantity} x ${productId}`)
+          const created = await api('/orders', {
+            method: 'POST',
+            body: {
+              items: [{ productId, quantity }],
+              address: {
+                fullName: 'Checkout Harness',
+                phone: '9876543210',
+                line1: '12 MG Road',
+                city: 'Bengaluru',
+                state: 'Karnataka',
+                pincode: '560001',
+                country: 'India',
+              },
+            },
+          })
+          const order = created.data
+          log(`Order created. Server computed the amount:` + show(order), 'ok')
+
+          const rzp = new Razorpay({
+            key: order.keyId,
+            order_id: order.razorpayOrderId,
+            amount: order.amount,
+            currency: order.currency,
+            name: 'Bulls Energy',
+            description: `Order ${order.orderId}`,
+            prefill: { name: user.name, email: user.email, contact: user.phone || '9876543210' },
+            theme: { color: '#2563eb' },
+            modal: {
+              ondismiss: () => {
+                log('Checkout closed without paying. The order stays pending —', 'bad')
+                log('the webhook will finish it if the payment actually went through.', 'dim')
+                $('pay').disabled = false
+              },
+            },
+            handler: async (response) => {
+              log('Checkout succeeded. Verifying the signature server-side …', 'ok')
+              try {
+                const verified = await api('/payments/verify', {
+                  method: 'POST',
+                  body: {
+                    razorpay_order_id: response.razorpay_order_id,
+                    razorpay_payment_id: response.razorpay_payment_id,
+                    razorpay_signature: response.razorpay_signature,
+                  },
+                })
+                log('Verified:' + show(verified.data), 'ok')
+              } catch (err) {
+                log(`Verify failed: ${err.code} ${err.message}`, 'bad')
+                log('The webhook should still complete it. Polling …', 'dim')
+              }
+              await poll(order.orderId)
+              $('pay').disabled = false
+            },
+          })
+
+          rzp.on('payment.failed', async (e) => {
+            log(`Payment failed: ${e.error?.description || 'declined'}`, 'bad')
+            log('Razorpay will send payment.failed to the webhook.', 'dim')
+            await poll(order.orderId)
+            $('pay').disabled = false
+          })
+
+          rzp.open()
+        } catch (err) {
+          log(`Failed: ${err.code || ''} ${err.message}`, 'bad')
+          $('pay').disabled = false
+        }
+      }
+
+      /** The confirmation page does this too: the webhook may still be in flight. */
+      async function poll(orderId) {
+        for (let i = 0; i < 10; i += 1) {
+          const { data } = await api(`/orders/${orderId}`)
+          log(`order status: ${data.status}${data.razorpayPaymentId ? ` (${data.razorpayPaymentId})` : ''}`,
+              data.status === 'paid' ? 'ok' : 'dim')
+          if (data.status !== 'pending') return
+          await new Promise((r) => setTimeout(r, 1500))
+        }
+        log('Still pending after 15s — check the Razorpay webhook delivery log.', 'bad')
+      }
+    </script>
+  </body>
+</html>
