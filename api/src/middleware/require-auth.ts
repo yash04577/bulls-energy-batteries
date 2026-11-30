@@ -68,6 +68,29 @@ export const requireAuth: RequestHandler = (req, _res, next) => {
     .catch(next)
 }
 
+/**
+ * Attaches the user when the request carries a valid token, and does nothing
+ * when it does not. For routes that work either way — the contact form, which
+ * anyone may use but which links the message to an account when it can.
+ *
+ * A bad token is treated as no token here rather than as an error: the route
+ * is public, and someone with a stale token should still be able to send a
+ * message.
+ */
+export const optionalAuth: RequestHandler = (req, res, next) => {
+  if (!bearerToken(req)) {
+    next()
+    return
+  }
+
+  requireAuth(req, res, (err?: unknown) => {
+    if (err) {
+      req.user = undefined
+    }
+    next()
+  })
+}
+
 /** Must be mounted after `requireAuth`. Guards every /admin/* route. */
 export const requireAdmin: RequestHandler = (req, _res, next) => {
   if (!req.user) {

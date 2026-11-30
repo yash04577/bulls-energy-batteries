@@ -1,5 +1,7 @@
-import { Types } from 'mongoose'
+import { Types, type HydratedDocument } from 'mongoose'
 import type { UserRole } from '@store/shared'
+import type { OrderStatus } from '@store/shared'
+import { OrderModel, type OrderDoc } from '../models/order'
 import { ProductModel, type ProductDoc } from '../models/product'
 import { UserModel, type UserDoc } from '../models/user'
 import { hashPassword } from '../utils/password'
@@ -24,7 +26,7 @@ export interface CreateUserOptions {
 }
 
 export interface TestUser {
-  user: UserDoc
+  user: HydratedDocument<UserDoc>
   id: string
   email: string
   /** The plain password, for tests that sign in again. */
@@ -67,7 +69,9 @@ export interface CreateProductOptions {
   createdAt?: Date
 }
 
-export async function createTestProduct(options: CreateProductOptions = {}): Promise<ProductDoc> {
+export async function createTestProduct(
+  options: CreateProductOptions = {},
+): Promise<HydratedDocument<ProductDoc>> {
   const suffix = unique()
   const slug = options.slug ?? `test-product-${suffix}`
 
@@ -83,6 +87,55 @@ export async function createTestProduct(options: CreateProductOptions = {}): Pro
     ],
     inStock: options.inStock ?? true,
     isActive: options.isActive ?? true,
+    ...(options.createdAt ? { createdAt: options.createdAt } : {}),
+  })
+}
+
+export const TEST_ADDRESS = {
+  fullName: 'Asha Rao',
+  phone: '9876543210',
+  line1: '12 MG Road',
+  city: 'Bengaluru',
+  state: 'Karnataka',
+  pincode: '560001',
+  country: 'India',
+}
+
+export interface CreateOrderOptions {
+  user: Types.ObjectId
+  status?: OrderStatus
+  items?: { productId: Types.ObjectId; name: string; slug: string; price: number; quantity: number }[]
+  amount?: number
+  createdAt?: Date
+  razorpayOrderId?: string
+}
+
+export async function createTestOrder(
+  options: CreateOrderOptions,
+): Promise<HydratedDocument<OrderDoc>> {
+  const suffix = unique()
+
+  const items = options.items ?? [
+    {
+      productId: new Types.ObjectId(),
+      name: `Ordered Product ${suffix}`,
+      slug: `ordered-product-${suffix}`,
+      price: 49900,
+      quantity: 2,
+    },
+  ]
+
+  const amount =
+    options.amount ?? items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+
+  return OrderModel.create({
+    user: options.user,
+    items,
+    amount,
+    currency: 'INR',
+    address: TEST_ADDRESS,
+    status: options.status ?? 'pending',
+    ...(options.razorpayOrderId ? { razorpayOrderId: options.razorpayOrderId } : {}),
     ...(options.createdAt ? { createdAt: options.createdAt } : {}),
   })
 }

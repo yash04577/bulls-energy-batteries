@@ -7,6 +7,10 @@ import { webOrigins } from './config/env'
 import { healthRouter } from './routes/health'
 import { authRouter } from './routes/auth'
 import { profileRouter } from './routes/profile'
+import { productsRouter } from './routes/products'
+import { ordersRouter } from './routes/orders'
+import { supportRouter } from './routes/support'
+import { adminRouter } from './routes/admin'
 import { errorHandler, notFoundHandler } from './middleware/error-handler'
 
 /**
@@ -32,6 +36,10 @@ export function createApp(): Express {
   app.use(healthRouter)
   app.use(authRouter)
   app.use(profileRouter)
+  app.use(productsRouter)
+  app.use(ordersRouter)
+  app.use(supportRouter)
+  app.use(adminRouter)
 
   app.use(notFoundHandler)
   app.use(errorHandler)

@@ -19,6 +19,8 @@ export interface SendEmailOptions {
   subject: string
   html: string
   text: string
+  /** So replying to a forwarded contact form answers the customer. */
+  replyTo?: string
 }
 
 export async function sendEmail(options: SendEmailOptions): Promise<void> {
@@ -36,6 +38,7 @@ export async function sendEmail(options: SendEmailOptions): Promise<void> {
     subject: options.subject,
     html: options.html,
     text: options.text,
+    ...(options.replyTo ? { replyTo: options.replyTo } : {}),
   })
 
   if (error) {
@@ -82,5 +85,41 @@ export async function sendPasswordResetEmail(options: {
       `<p>Use this link to choose a new password. It expires in 30 minutes and works only once.</p>` +
       `<p><a href="${url}">Reset your password</a></p>` +
       `<p>If you did not ask to reset your password, you can ignore this email.</p>`,
+  })
+}
+
+/**
+ * Forwards a contact form submission to the shop's own address. `EMAIL_FROM`
+ * is both sender and recipient — the MVP has no separate support inbox.
+ *
+ * `replyTo` is what makes this useful: hitting reply in the mail client
+ * answers the customer rather than the shop.
+ */
+export async function sendSupportMessageEmail(options: {
+  name: string
+  email: string
+  subject: string
+  message: string
+  userId?: string
+}): Promise<void> {
+  if (!env.EMAIL_FROM) {
+    logger.warn({ subject: options.subject }, 'Support message not forwarded: EMAIL_FROM is unset')
+    return
+  }
+
+  const account = options.userId ? `Signed in (user ${options.userId})` : 'Not signed in'
+
+  await sendEmail({
+    to: env.EMAIL_FROM,
+    replyTo: options.email,
+    subject: `Support: ${options.subject}`,
+    text:
+      `From: ${options.name} <${options.email}>\n` +
+      `${account}\n\n` +
+      `${options.message}\n`,
+    html:
+      `<p><strong>From:</strong> ${escapeHtml(options.name)} ` +
+      `&lt;${escapeHtml(options.email)}&gt;<br>${escapeHtml(account)}</p>` +
+      `<p style="white-space:pre-wrap">${escapeHtml(options.message)}</p>`,
   })
 }
