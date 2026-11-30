@@ -43,9 +43,13 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
 
-  RAZORPAY_KEY_ID: z.string().optional(),
-  RAZORPAY_KEY_SECRET: z.string().optional(),
-  RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+  /**
+   * Razorpay. Required: the checkout flow is the point of the app, and an
+   * instance that cannot take payments should not start.
+   */
+  RAZORPAY_KEY_ID: requiredUnlessTest('rzp_test_fake_key_id'),
+  RAZORPAY_KEY_SECRET: requiredUnlessTest('test-razorpay-key-secret'),
+  RAZORPAY_WEBHOOK_SECRET: requiredUnlessTest('test-razorpay-webhook-secret'),
 
   /** Only the seed script reads these; it validates them itself. */
   ADMIN_SEED_EMAIL: z.string().optional(),
@@ -55,7 +59,20 @@ const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>
 
 function loadEnv(): Env {
-  const parsed = envSchema.safeParse(process.env)
+  /**
+   * An empty value counts as not set.
+   *
+   * `.env` files are full of `FOO=` placeholders waiting to be filled in, and
+   * dotenv turns those into empty strings rather than leaving them undefined.
+   * Without this, a blank line in `.env` would shadow a default instead of
+   * falling back to it — and in tests, an unfilled placeholder would override
+   * the test fixture's value.
+   */
+  const provided = Object.fromEntries(
+    Object.entries(process.env).filter(([, value]) => value !== undefined && value !== ''),
+  )
+
+  const parsed = envSchema.safeParse(provided)
 
   if (!parsed.success) {
     const details = parsed.error.issues
@@ -74,6 +91,17 @@ function loadEnv(): Env {
 }
 
 export const env = loadEnv()
+
+/**
+ * Razorpay stays in test mode until we deliberately go live (CLAUDE.md
+ * section 6.8). A live key is legitimate eventually, so this warns rather
+ * than refuses — but it says so loudly, every boot.
+ */
+if (!env.RAZORPAY_KEY_ID.startsWith('rzp_test_')) {
+  console.warn(
+    '\n*** RAZORPAY_KEY_ID is not a test key. Real money will move through this instance. ***\n',
+  )
+}
 
 export const isProduction = env.NODE_ENV === 'production'
 export const isTest = env.NODE_ENV === 'test'

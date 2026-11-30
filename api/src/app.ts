@@ -11,6 +11,8 @@ import { productsRouter } from './routes/products'
 import { ordersRouter } from './routes/orders'
 import { supportRouter } from './routes/support'
 import { adminRouter } from './routes/admin'
+import { paymentsRouter } from './routes/payments'
+import { webhooksRouter } from './routes/webhooks'
 import { errorHandler, notFoundHandler } from './middleware/error-handler'
 
 /**
@@ -28,8 +30,11 @@ export function createApp(): Express {
   app.use(cors({ origin: webOrigins, credentials: false }))
   app.use(pinoHttp({ logger }))
 
-  // NOTE: the Razorpay webhook route (Phase 2) mounts `express.raw` *before*
-  // this JSON parser, because its signature is verified against the raw body.
+  // The Razorpay webhook mounts `express.raw` and must come before the JSON
+  // parser: its signature is verified against the exact bytes received, which
+  // a parse-and-reserialise round trip would not preserve.
+  app.use(webhooksRouter)
+
   app.use(express.json({ limit: '1mb' }))
   app.use(express.urlencoded({ extended: true, limit: '1mb' }))
 
@@ -40,6 +45,7 @@ export function createApp(): Express {
   app.use(ordersRouter)
   app.use(supportRouter)
   app.use(adminRouter)
+  app.use(paymentsRouter)
 
   app.use(notFoundHandler)
   app.use(errorHandler)

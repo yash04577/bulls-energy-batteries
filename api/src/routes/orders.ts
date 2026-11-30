@@ -1,15 +1,21 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { idSchema, orderListQuerySchema } from '@store/shared'
-import { getOrderById, listOrders } from '../controllers/order-controller'
+import { createOrderRequestSchema, idSchema, orderListQuerySchema } from '@store/shared'
+import { createOrder, getOrderById, listOrders } from '../controllers/order-controller'
 import { requireAuth } from '../middleware/require-auth'
 import { validate } from '../middleware/validate'
 import { asyncHandler } from '../utils/async-handler'
 
-/** Routes 15–16. Route 14 (creating an order) arrives with the payment flow. */
+/** Routes 14–16. */
 export const ordersRouter: Router = Router()
 
 ordersRouter.use('/orders', requireAuth)
+
+ordersRouter.post(
+  '/orders',
+  validate({ body: createOrderRequestSchema }),
+  asyncHandler(createOrder),
+)
 
 ordersRouter.get('/orders', validate({ query: orderListQuerySchema }), asyncHandler(listOrders))
 
