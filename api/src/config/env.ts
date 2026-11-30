@@ -106,7 +106,15 @@ if (!env.RAZORPAY_KEY_ID.startsWith('rzp_test_')) {
 export const isProduction = env.NODE_ENV === 'production'
 export const isTest = env.NODE_ENV === 'test'
 
-/** Comma-separated list of allowed web origins, for CORS. */
+/**
+ * Comma-separated list of allowed web origins, for CORS.
+ *
+ * Trailing slashes are stripped. A browser's `Origin` header never has one, so
+ * `https://example.com/` would match nothing and every cross-origin request
+ * would be blocked — with no error anywhere, because a blocked request simply
+ * arrives without the header that allows it. It is an easy value to paste
+ * wrongly into a hosting dashboard, so it is normalised here instead.
+ */
 export const webOrigins = env.WEB_ORIGIN.split(',')
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean)
