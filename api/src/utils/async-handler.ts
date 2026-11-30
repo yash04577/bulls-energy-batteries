@@ -10,7 +10,13 @@ type AsyncRequestHandler = (req: Request, res: Response, next: NextFunction) => 
  * from silently type-checking.
  */
 export function asyncHandler(fn: AsyncRequestHandler): RequestHandler {
-  return (req, res, next) => {
+  // Carries the wrapped handler's name, so a route's middleware chain reads
+  // as the handler it actually runs rather than as `anonymous`.
+  const wrapped: RequestHandler = (req, res, next) => {
     void Promise.resolve(fn(req, res, next)).catch(next)
   }
+
+  Object.defineProperty(wrapped, 'name', { value: fn.name || 'asyncRoute' })
+
+  return wrapped
 }

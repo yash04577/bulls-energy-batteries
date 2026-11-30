@@ -1,0 +1,47 @@
+@baseUrl = http://localhost:4000
+@token = PASTE_A_USER_TOKEN_HERE
+
+### 7. Update profile — 200, returns the whole User.
+# Only name and phone are editable; email and role are ignored by design.
+PATCH {{baseUrl}}/profile
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Asha Rao",
+  "phone": "9876543210"
+}
+
+### 8. Add an address — 200. The first one saved becomes the default.
+POST {{baseUrl}}/profile/addresses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "label": "Home",
+  "fullName": "Asha Rao",
+  "phone": "9876543210",
+  "line1": "12 MG Road",
+  "line2": "Near the metro station",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "pincode": "560001",
+  "country": "India",
+  "isDefault": false
+}
+
+### 9. Update an address — paste an id from data.addresses above.
+# Setting isDefault true clears the flag on the others.
+PATCH {{baseUrl}}/profile/addresses/PASTE_AN_ADDRESS_ID
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "city": "Mysuru",
+  "pincode": "570001",
+  "isDefault": true
+}
+
+### 10. Delete an address — 200. Deleting the default promotes another.
+DELETE {{baseUrl}}/profile/addresses/PASTE_AN_ADDRESS_ID
+Authorization: Bearer {{token}}

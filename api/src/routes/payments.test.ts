@@ -639,6 +639,84 @@ describe('POST /webhooks/razorpay', () => {
     expect((await OrderModel.findById(order._id))?.status).toBe('cancelled')
   })
 
+  /** Sends an arbitrary body, correctly signed with the webhook secret. */
+  function signedRaw(raw: string, eventId = 'evt_raw') {
+    const signature = crypto
+      .createHmac('sha256', env.RAZORPAY_WEBHOOK_SECRET)
+      .update(raw)
+      .digest('hex')
+
+    return request(app)
+      .post('/webhooks/razorpay')
+      .set('Content-Type', 'application/json')
+      .set('x-razorpay-signature', signature)
+      .set('x-razorpay-event-id', eventId)
+      .send(raw)
+  }
+
+  it('answers 200 to a correctly signed body that is not JSON', async () => {
+    // Retrying cannot turn this into valid JSON, so asking for a retry would
+    // just mean receiving it forever.
+    const response = await signedRaw('this is not json at all')
+
+    expect(response.status).toBe(200)
+    expect(response.body).toEqual({ received: true })
+  })
+
+  it('answers 200 to a signed body that is not a Razorpay event', async () => {
+    const response = await signedRaw(JSON.stringify({ hello: 'world' }))
+
+    expect(response.status).toBe(200)
+    expect(response.body).toEqual({ received: true })
+  })
+
+  it('answers 200 to a handled event that carries no order id', async () => {
+    const response = await signedRaw(
+      JSON.stringify({ event: 'payment.captured', payload: { payment: { entity: {} } } }),
+    )
+
+    expect(response.status).toBe(200)
+    expect(response.body).toEqual({ received: true })
+  })
+
+  it('is idempotent for a redelivered payment.failed', async () => {
+    const { order } = await pendingOrder()
+
+    await webhookRequest({
+      event: 'payment.failed',
+      razorpayOrderId: 'order_RZPTEST000001',
+      eventId: 'evt_failed_twice',
+    })
+    await webhookRequest({
+      event: 'payment.failed',
+      razorpayOrderId: 'order_RZPTEST000001',
+      eventId: 'evt_failed_twice',
+    })
+
+    const stored = await OrderModel.findById(order._id)
+    expect(stored?.status).toBe('failed')
+    expect(stored?.webhookEventIds).toEqual(['evt_failed_twice'])
+  })
+
+  it('records a payment.failed arriving after the order is already paid, without changing it', async () => {
+    const { order } = await pendingOrder()
+
+    await webhookRequest({
+      event: 'payment.captured',
+      razorpayOrderId: 'order_RZPTEST000001',
+      eventId: 'evt_ok',
+    })
+    await webhookRequest({
+      event: 'payment.failed',
+      razorpayOrderId: 'order_RZPTEST000001',
+      eventId: 'evt_late_failure',
+    })
+
+    const stored = await OrderModel.findById(order._id)
+    expect(stored?.status).toBe('paid')
+    expect(stored?.webhookEventIds).toEqual(['evt_ok', 'evt_late_failure'])
+  })
+
   it('answers 200 for an event it does not handle', async () => {
     const response = await webhookRequest({
       event: 'payment.authorized',

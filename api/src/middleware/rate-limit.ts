@@ -13,8 +13,13 @@ import { isTest } from '../config/env'
 
 const MINUTE = 60_000
 
-function limiter(options: { windowMs: number; limit: number; message: string }): RateLimitRequestHandler {
-  return rateLimit({
+function limiter(options: {
+  name: string
+  windowMs: number
+  limit: number
+  message: string
+}): RateLimitRequestHandler {
+  const handler = rateLimit({
     windowMs: options.windowMs,
     limit: options.limit,
     standardHeaders: 'draft-8',
@@ -28,10 +33,16 @@ function limiter(options: { windowMs: number; limit: number; message: string }):
       res.status(429).json(body)
     },
   })
+
+  // So a dump of a route's middleware chain names which limiter is mounted.
+  Object.defineProperty(handler, 'name', { value: options.name })
+
+  return handler
 }
 
 /** Everything under /auth/*. Generous enough for ordinary use. */
 export const authLimiter = limiter({
+  name: 'authLimiter',
   windowMs: 15 * MINUTE,
   limit: 30,
   message: 'Too many attempts. Please wait a few minutes and try again.',
@@ -39,6 +50,7 @@ export const authLimiter = limiter({
 
 /** Login, forgot-password and reset-password: the credential-guessing routes. */
 export const strictAuthLimiter = limiter({
+  name: 'strictAuthLimiter',
   windowMs: 15 * MINUTE,
   limit: 10,
   message: 'Too many attempts. Please wait a few minutes and try again.',
@@ -46,6 +58,7 @@ export const strictAuthLimiter = limiter({
 
 /** The public contact form, which sends mail. */
 export const supportLimiter = limiter({
+  name: 'supportLimiter',
   windowMs: 60 * MINUTE,
   limit: 5,
   message: 'You have sent several messages already. Please wait a while before sending another.',

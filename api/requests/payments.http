@@ -1,0 +1,56 @@
+@baseUrl = http://localhost:4000
+@token = PASTE_A_USER_TOKEN_HERE
+
+### 17. Verify a payment — 200, marks the order paid
+# These three values come from Razorpay Checkout's success handler in the
+# browser. You cannot hand-write the signature: it is HMAC-SHA256 of
+# "<order_id>|<payment_id>" with RAZORPAY_KEY_SECRET.
+#
+# Running this twice is deliberately a no-op the second time: the response is
+# still 200 with status "paid", and paidAt does not move.
+POST {{baseUrl}}/payments/verify
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "razorpay_order_id": "PASTE_FROM_CHECKOUT",
+  "razorpay_payment_id": "PASTE_FROM_CHECKOUT",
+  "razorpay_signature": "PASTE_FROM_CHECKOUT"
+}
+
+### 17. An invalid signature — 400 INVALID_SIGNATURE, order untouched
+POST {{baseUrl}}/payments/verify
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "razorpay_order_id": "order_anything",
+  "razorpay_payment_id": "pay_anything",
+  "razorpay_signature": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}
+
+### 18. The webhook, with a deliberately wrong signature — 400
+# A correctly signed delivery cannot be written by hand either: the signature
+# covers the exact bytes of the body. To send yourself a real one, use the
+# shell snippet in the comment below, which signs with your own
+# RAZORPAY_WEBHOOK_SECRET.
+#
+#   cd api
+#   RAW='{"event":"payment.captured","payload":{"payment":{"entity":{"id":"pay_test1","order_id":"PASTE_RAZORPAY_ORDER_ID"}}}}'
+#   SIG=$(printf '%s' "$RAW" | openssl dgst -sha256 \
+#     -hmac "$(grep '^RAZORPAY_WEBHOOK_SECRET=' .env | cut -d= -f2-)" -r | cut -d' ' -f1)
+#   curl -s -X POST http://localhost:4000/webhooks/razorpay \
+#     -H 'Content-Type: application/json' \
+#     -H "X-Razorpay-Signature: $SIG" -H 'X-Razorpay-Event-Id: evt_manual_1' \
+#     --data-raw "$RAW"
+#
+# Expect {"received":true}. Send it twice with the same event id: the order's
+# paidAt must not change.
+POST {{baseUrl}}/webhooks/razorpay
+Content-Type: application/json
+X-Razorpay-Signature: not-a-valid-signature
+
+{
+  "event": "payment.captured",
+  "payload": { "payment": { "entity": { "id": "pay_x", "order_id": "order_x" } } }
+}

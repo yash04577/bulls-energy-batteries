@@ -110,7 +110,9 @@ Notes:
 - `q` searches the Product text index on name + description.
 - Only `isActive: true` products are listed or fetched here. An inactive
   product is a `404` on **12**, not a `403` — it should look like it never
-  existed.
+  existed. A malformed slug is also a `404` rather than a validation error: a
+  product URL can be mistyped or followed from a stale link, and both mean the
+  same thing to the person reading the page.
 - `inStock` is a boolean the admin toggles; we do not track stock counts. An
   out-of-stock product is still listed and still has a page — it just cannot be
   ordered.
@@ -185,7 +187,11 @@ Notes:
 Notes:
 
 - **20** differs from **11**: it returns inactive products too, since the admin
-  needs to see and edit them.
+  needs to see and edit them. Its `q` is a plain substring match across name,
+  slug and category rather than the text index, so a mid-word search like
+  "18650" finds what an admin expects. `sort`, `minPrice` and `maxPrice` behave
+  as they do on **11**; `ids` is ignored, since resolving a cart is a
+  storefront concern.
 - **21a** is how the edit screen loads one product. It must return inactive
   products as well, which is why it cannot reuse **12**.
 - **21** derives `slug` from `name` when it is omitted, and guarantees

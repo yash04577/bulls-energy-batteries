@@ -4,28 +4,12 @@ import type { ApiPaginated, ApiSuccess, Product, ProductListQuery } from '@store
 import { validParams, validQuery } from '../middleware/validate'
 import { ProductModel, toApiProduct } from '../models/product'
 import { notFound } from '../utils/app-error'
-import { paginated, skipFor } from '../utils/query'
+import { paginated, priceRangeFilter, productSortSpec, skipFor } from '../utils/query'
 
 /** Routes 11–13 in shared/API.md: the public catalogue. */
 
 /** The storefront never sees an inactive product — it should look like it never existed. */
 const ACTIVE_ONLY = { isActive: true }
-
-type SortSpec = Record<string, 1 | -1>
-
-function sortFor(sort: ProductListQuery['sort']): SortSpec {
-  switch (sort) {
-    case 'price_asc':
-      return { price: 1 }
-    case 'price_desc':
-      return { price: -1 }
-    case 'name_asc':
-      return { name: 1 }
-    case 'newest':
-    default:
-      return { createdAt: -1 }
-  }
-}
 
 /**
  * Resolves `?ids=a,b,c`, which is how the cart turns the
@@ -70,16 +54,11 @@ export async function listProducts(req: Request, res: Response): Promise<void> {
   if (query.q) filter.$text = { $search: query.q }
   if (query.category) filter.category = query.category
 
-  if (query.minPrice !== undefined || query.maxPrice !== undefined) {
-    filter.price = {
-      ...(query.minPrice === undefined ? {} : { $gte: query.minPrice }),
-      ...(query.maxPrice === undefined ? {} : { $lte: query.maxPrice }),
-    }
-  }
+  Object.assign(filter, priceRangeFilter(query))
 
   const [products, total] = await Promise.all([
     ProductModel.find(filter)
-      .sort(sortFor(query.sort))
+      .sort(productSortSpec(query.sort))
       .skip(skipFor(query.page, query.pageSize))
       .limit(query.pageSize),
     ProductModel.countDocuments(filter),

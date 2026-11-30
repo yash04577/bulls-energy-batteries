@@ -1,0 +1,98 @@
+@baseUrl = http://localhost:4000
+@adminToken = PASTE_AN_ADMIN_TOKEN_HERE
+
+### 20. All products, including inactive ones
+GET {{baseUrl}}/admin/products
+Authorization: Bearer {{adminToken}}
+
+### 20. Admin search — matches name, slug AND category, mid-word
+GET {{baseUrl}}/admin/products?q=charger&page=1&pageSize=20
+Authorization: Bearer {{adminToken}}
+
+### 21. Create a product — 201
+# Omit "slug" and it is derived from the name, with a numeric suffix if that
+# is taken. Supply one that is taken and you get 409 SLUG_TAKEN.
+POST {{baseUrl}}/admin/products
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Samsung INR21700-50E 5000mAh Cell",
+  "description": "A high-capacity 21700 for pack builds that need range more than peak current.",
+  "price": 64900,
+  "compareAtPrice": 74900,
+  "category": "Lithium Cells",
+  "images": [],
+  "inStock": true,
+  "isActive": true
+}
+
+### 21a. One product by id — returns inactive products too, unlike route 12
+GET {{baseUrl}}/admin/products/PASTE_A_PRODUCT_ID
+Authorization: Bearer {{adminToken}}
+
+### 22. Update a product — any subset of the create body.
+# Removing an image from "images" deletes it from Cloudinary, after the save.
+PUT {{baseUrl}}/admin/products/PASTE_A_PRODUCT_ID
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "price": 59900,
+  "inStock": false
+}
+
+### 23. Delete a product — 200. Its Cloudinary images go too.
+# Past orders keep their own snapshots, so history is unaffected.
+DELETE {{baseUrl}}/admin/products/PASTE_A_PRODUCT_ID
+Authorization: Bearer {{adminToken}}
+
+### 24. Upload an image — 201, returns { url, publicId }
+# Images only, 5MB max. Point the path at a real file on your machine.
+# REST Client reads it relative to this file.
+POST {{baseUrl}}/admin/uploads
+Authorization: Bearer {{adminToken}}
+Content-Type: multipart/form-data; boundary=----Boundary
+
+------Boundary
+Content-Disposition: form-data; name="file"; filename="cell.jpg"
+Content-Type: image/jpeg
+
+< ./sample.jpg
+------Boundary--
+
+### 25. Users, each with its order count. Never any password hash.
+GET {{baseUrl}}/admin/users
+Authorization: Bearer {{adminToken}}
+
+### 25. Search by name or email, and filter by role
+GET {{baseUrl}}/admin/users?q=asha&role=user&page=1&pageSize=20
+Authorization: Bearer {{adminToken}}
+
+### 26. All orders, each with its customer attached (null if the account is gone)
+GET {{baseUrl}}/admin/orders
+Authorization: Bearer {{adminToken}}
+
+### 26. Search by order id or customer email, and filter by status
+GET {{baseUrl}}/admin/orders?q=asha@example.com&status=paid&page=1&pageSize=20
+Authorization: Bearer {{adminToken}}
+
+### 27. One order
+GET {{baseUrl}}/admin/orders/PASTE_AN_ORDER_ID
+Authorization: Bearer {{adminToken}}
+
+### 28. Move an order forward — only the allowed transitions
+#   pending   -> cancelled
+#   paid      -> shipped | cancelled | refunded
+#   shipped   -> delivered | cancelled
+#   delivered -> refunded
+#   cancelled, failed, refunded are terminal
+# Anything else is 409 INVALID_STATUS_TRANSITION. An admin can never set
+# "paid" or "failed" — only the payment flow does that.
+PATCH {{baseUrl}}/admin/orders/PASTE_AN_ORDER_ID/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "shipped"
+}

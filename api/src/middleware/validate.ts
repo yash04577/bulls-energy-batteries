@@ -43,7 +43,9 @@ function issuesFrom(error: { issues: readonly { path: PropertyKey[]; message: st
 }
 
 export function validate(schemas: ValidationSchemas): RequestHandler {
-  return (req, _res, next) => {
+  // Named rather than anonymous so it is identifiable in a stack trace and in
+  // a dump of a route's middleware chain.
+  return function validateRequest(req, _res, next) {
     const valid: NonNullable<Request['valid']> = {}
 
     for (const key of ['body', 'query', 'params'] as const) {

@@ -1,0 +1,41 @@
+@baseUrl = http://localhost:4000
+
+### 11. Browse — the default first page (12 per page, newest first)
+# Only active products appear here. Out-of-stock ones still do: they just
+# cannot be ordered.
+GET {{baseUrl}}/products
+
+### 11. Search — matches the text index on name + description
+GET {{baseUrl}}/products?q=18650
+
+### 11. Filter by category
+GET {{baseUrl}}/products?category=Lithium Cells
+
+### 11. Price range — in PAISE. This is 100 to 1000 rupees.
+GET {{baseUrl}}/products?minPrice=10000&maxPrice=100000
+
+### 11. Sorting — newest | price_asc | price_desc | name_asc
+GET {{baseUrl}}/products?sort=price_asc
+
+### 11. Pagination — total is the full count, not the page's
+GET {{baseUrl}}/products?page=2&pageSize=5
+
+### 11. Landing page "new arrivals" rail
+GET {{baseUrl}}/products?sort=newest&pageSize=8
+
+### 11. Product page "related" rail — the UI drops the current product itself
+GET {{baseUrl}}/products?category=Chargers&pageSize=5
+
+### 11. Cart resolution — paste two ids from any list above.
+# Returned in the order asked for. Ids that no longer resolve are omitted
+# rather than erroring, which is how a deleted product leaves a stale cart.
+GET {{baseUrl}}/products?ids=PASTE_ID_1,PASTE_ID_2
+
+### 12. One product by slug — paste a slug from a list above
+GET {{baseUrl}}/products/PASTE_A_SLUG
+
+### 12. An unknown or mistyped slug — 404, never 400
+GET {{baseUrl}}/products/no-such-product
+
+### 13. Categories — distinct across active products, alphabetical
+GET {{baseUrl}}/categories

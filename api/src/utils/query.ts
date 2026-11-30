@@ -1,4 +1,4 @@
-import type { ApiPaginated } from '@store/shared'
+import type { ApiPaginated, ProductSort } from '@store/shared'
 
 /** Builds the paginated envelope: `{ data, page, pageSize, total }`. */
 export function paginated<T>(
@@ -41,4 +41,34 @@ export function slugify(name: string): string {
     .trim()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
+}
+
+/** Maps a `ProductListQuery.sort` value onto a Mongo sort spec. */
+export function productSortSpec(sort: ProductSort): Record<string, 1 | -1> {
+  switch (sort) {
+    case 'price_asc':
+      return { price: 1 }
+    case 'price_desc':
+      return { price: -1 }
+    case 'name_asc':
+      return { name: 1 }
+    case 'newest':
+    default:
+      return { createdAt: -1 }
+  }
+}
+
+/** The `minPrice` / `maxPrice` half of a product filter, in paise. */
+export function priceRangeFilter(options: {
+  minPrice?: number
+  maxPrice?: number
+}): Record<string, unknown> {
+  if (options.minPrice === undefined && options.maxPrice === undefined) return {}
+
+  return {
+    price: {
+      ...(options.minPrice === undefined ? {} : { $gte: options.minPrice }),
+      ...(options.maxPrice === undefined ? {} : { $lte: options.maxPrice }),
+    },
+  }
 }

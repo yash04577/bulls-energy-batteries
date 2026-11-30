@@ -191,6 +191,17 @@ describe('GET /products/:slug', () => {
 
     expect(response.status).toBe(404)
   })
+
+  it('returns 404, not a validation error, for a mistyped slug', async () => {
+    // A product URL can be mistyped or come from a stale link. Both of these
+    // mean "no such product", which is a 404 page, not a 400.
+    const underscores = await request(app).get('/products/Some_Product_Name')
+    const spaces = await request(app).get('/products/some%20product')
+
+    expect(underscores.status).toBe(404)
+    expect(underscores.body.error.code).toBe('NOT_FOUND')
+    expect(spaces.status).toBe(404)
+  })
 })
 
 describe('GET /categories', () => {

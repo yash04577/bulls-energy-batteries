@@ -13,7 +13,14 @@ import { validBody, validParams, validQuery } from '../middleware/validate'
 import { ProductModel, toApiProduct } from '../models/product'
 import { deleteImage, deleteRemovedImages, uploadImage } from '../services/cloudinary'
 import { AppError, badRequest, notFound } from '../utils/app-error'
-import { containsRegex, paginated, skipFor, slugify } from '../utils/query'
+import {
+  containsRegex,
+  paginated,
+  priceRangeFilter,
+  productSortSpec,
+  skipFor,
+  slugify,
+} from '../utils/query'
 
 /** Routes 20–24: admin product management. */
 
@@ -26,6 +33,10 @@ const slugTaken = () => new AppError(409, 'SLUG_TAKEN', 'Another product already
  * substring match across name, slug and category rather than the text index —
  * an admin looking for a product knows what it is called and expects
  * "18650" to match mid-word, which a text index would not do.
+ *
+ * `sort`, `minPrice` and `maxPrice` behave as they do on route 11. `ids` is
+ * the one part of `ProductListQuery` this ignores: resolving a cart is a
+ * storefront concern.
  */
 export async function listProducts(req: Request, res: Response): Promise<void> {
   const query = validQuery<ProductListQuery>(req)
@@ -38,9 +49,11 @@ export async function listProducts(req: Request, res: Response): Promise<void> {
   }
   if (query.category) filter.category = query.category
 
+  Object.assign(filter, priceRangeFilter(query))
+
   const [products, total] = await Promise.all([
     ProductModel.find(filter)
-      .sort({ createdAt: -1 })
+      .sort(productSortSpec(query.sort))
       .skip(skipFor(query.page, query.pageSize))
       .limit(query.pageSize),
     ProductModel.countDocuments(filter),

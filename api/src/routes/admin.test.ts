@@ -99,6 +99,29 @@ describe('GET /admin/products', () => {
     expect(byCategory.body.total).toBe(1)
   })
 
+  it('honours sort and the price range, as route 11 does', async () => {
+    await createTestProduct({ name: 'Beta', price: 30000 })
+    await createTestProduct({ name: 'Alpha', price: 10000, isActive: false })
+    await createTestProduct({ name: 'Gamma', price: 90000 })
+    const { token } = await createTestAdmin()
+
+    const auth = bearer(token)
+    const byPrice = await request(app)
+      .get('/admin/products')
+      .query({ sort: 'price_asc' })
+      .set('Authorization', auth)
+    const inRange = await request(app)
+      .get('/admin/products')
+      .query({ minPrice: 20000, maxPrice: 50000 })
+      .set('Authorization', auth)
+
+    // Sorting still spans inactive products, which only the admin list shows.
+    expect(byPrice.body.data.map((p: { price: number }) => p.price)).toEqual([
+      10000, 30000, 90000,
+    ])
+    expect(inRange.body.data.map((p: { name: string }) => p.name)).toEqual(['Beta'])
+  })
+
   it('treats a search containing regex characters as literal text', async () => {
     await createTestProduct({ name: 'Cell (18650)' })
     const { token } = await createTestAdmin()

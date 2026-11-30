@@ -1,0 +1,51 @@
+@baseUrl = http://localhost:4000
+@token = PASTE_A_USER_TOKEN_HERE
+
+### 19. Contact form, signed out — 201
+# Public, and rate limited to 5 an hour per IP. The message is saved and
+# forwarded to EMAIL_FROM with replyTo set to the sender, so hitting reply in
+# the mail client answers the customer.
+POST {{baseUrl}}/support
+Content-Type: application/json
+
+{
+  "name": "Asha Rao",
+  "email": "asha@example.com",
+  "subject": "Where is my order?",
+  "message": "I ordered a charger last week and would like an update, please."
+}
+
+### 19. The same form, signed in — the message is linked to the account
+POST {{baseUrl}}/support
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Asha Rao",
+  "email": "asha@example.com",
+  "subject": "Question about my pack",
+  "message": "Can the 48V pack be charged with the 54.6V charger you sell?"
+}
+
+### 19. A stale token does not break a public form — still 201, just unlinked
+POST {{baseUrl}}/support
+Authorization: Bearer not-a-real-token
+Content-Type: application/json
+
+{
+  "name": "Asha Rao",
+  "email": "asha@example.com",
+  "subject": "Signed out by accident",
+  "message": "My session expired but I still want to send this message."
+}
+
+### 19. Too short a message — 400 VALIDATION_ERROR, nothing saved
+POST {{baseUrl}}/support
+Content-Type: application/json
+
+{
+  "name": "Asha Rao",
+  "email": "asha@example.com",
+  "subject": "Hi",
+  "message": "help"
+}

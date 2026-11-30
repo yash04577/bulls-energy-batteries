@@ -1,0 +1,70 @@
+@baseUrl = http://localhost:4000
+@token = PASTE_A_USER_TOKEN_HERE
+@adminToken = PASTE_AN_ADMIN_TOKEN_HERE
+
+### 1. Sign up — 201, returns { token, user }
+# Change the email: a second signup with the same one is a 409.
+POST {{baseUrl}}/auth/signup
+Content-Type: application/json
+
+{
+  "name": "Asha Rao",
+  "email": "asha@example.com",
+  "password": "a-good-password",
+  "phone": "9876543210"
+}
+
+### 2. Log in — 200. Copy data.token into @token above.
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "asha@example.com",
+  "password": "a-good-password"
+}
+
+### 2b. Log in as admin — needs `pnpm --filter @store/api seed:admin` first.
+# Copy data.token into @adminToken above. data.user.role must be "admin".
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "PUT_YOUR_ADMIN_SEED_EMAIL_HERE",
+  "password": "PUT_YOUR_ADMIN_SEED_PASSWORD_HERE"
+}
+
+### 3. Who am I — 200, the User. Never carries passwordHash.
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}
+
+### 4. Forgot password — 200, and the same body whether or not the email exists.
+# The token is only ever emailed. With RESEND_API_KEY unset the API logs a
+# warning instead of sending, and the reset link cannot be completed.
+POST {{baseUrl}}/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "asha@example.com"
+}
+
+### 5. Reset password — paste the token from the email link (?token=...)
+POST {{baseUrl}}/auth/reset-password
+Content-Type: application/json
+
+{
+  "token": "PASTE_THE_TOKEN_FROM_THE_EMAIL_LINK",
+  "password": "a-brand-new-password"
+}
+
+### 6. Change password — 200
+POST {{baseUrl}}/auth/change-password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "currentPassword": "a-good-password",
+  "newPassword": "a-brand-new-password"
+}
+
+### 29. Health — 200, used by Render's health check
+GET {{baseUrl}}/health

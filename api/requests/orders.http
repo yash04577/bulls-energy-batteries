@@ -1,0 +1,42 @@
+@baseUrl = http://localhost:4000
+@token = PASTE_A_USER_TOKEN_HERE
+
+### 14. Place an order — 201
+# Send ONLY productId and quantity. The server reads every price from the
+# database; a price in this body is ignored. See errors.http for proof.
+# Creates a real Razorpay order in test mode.
+POST {{baseUrl}}/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "productId": "PASTE_AN_IN_STOCK_PRODUCT_ID", "quantity": 2 }
+  ],
+  "address": {
+    "fullName": "Asha Rao",
+    "phone": "9876543210",
+    "line1": "12 MG Road",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "pincode": "560001",
+    "country": "India"
+  },
+  "saveAddress": true
+}
+
+### 15. Order history — newest first, 10 per page
+GET {{baseUrl}}/orders
+Authorization: Bearer {{token}}
+
+### 15. Filter by status
+GET {{baseUrl}}/orders?status=paid
+Authorization: Bearer {{token}}
+
+### 15. Pagination
+GET {{baseUrl}}/orders?page=1&pageSize=5
+Authorization: Bearer {{token}}
+
+### 16. One order — paste an id from the list above
+GET {{baseUrl}}/orders/PASTE_AN_ORDER_ID
+Authorization: Bearer {{token}}

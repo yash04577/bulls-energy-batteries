@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express'
 import {
   HANDLED_WEBHOOK_EVENTS,
+  razorpayWebhookEventSchema,
   type ApiSuccess,
   type VerifyPaymentRequest,
   type VerifyPaymentResponse,
@@ -111,17 +112,28 @@ export async function razorpayWebhook(req: Request, res: Response): Promise<void
     throw new AppError(400, 'INVALID_SIGNATURE', 'Invalid webhook signature.')
   }
 
-  let body: RazorpayWebhookBody
+  let parsed: unknown
   try {
-    body = JSON.parse(rawBody.toString('utf8')) as RazorpayWebhookBody
+    parsed = JSON.parse(rawBody.toString('utf8'))
   } catch {
-    // Signed by us but not JSON. Retrying will not help.
+    // Correctly signed but not JSON. Retrying will not help.
     logger.error('A signed Razorpay webhook carried a body that is not JSON')
     res.status(200).json({ received: true })
     return
   }
 
-  const event = body.event ?? ''
+  // Checked only now: the signature is verified against the raw bytes, so
+  // nothing may be parsed or reshaped before that passes.
+  const envelope = razorpayWebhookEventSchema.safeParse(parsed)
+  if (!envelope.success) {
+    logger.error('A signed Razorpay webhook did not match the expected event shape')
+    res.status(200).json({ received: true })
+    return
+  }
+
+  const body = parsed as RazorpayWebhookBody
+
+  const event = envelope.data.event
   /** Razorpay's own id for this delivery; what makes a redelivery recognisable. */
   const eventId = req.get('x-razorpay-event-id') ?? undefined
 

@@ -1,0 +1,167 @@
+@baseUrl = http://localhost:4000
+@token = PASTE_A_USER_TOKEN_HERE
+@adminToken = PASTE_AN_ADMIN_TOKEN_HERE
+
+###
+# The failure paths. These are the ones clicking through the UI will not reach,
+# and the ones worth re-checking after any change to validation or auth.
+#
+# Every error in this file comes back as:
+#   { "error": { "code": "...", "message": "...", "details"?: ... } }
+###
+
+### VALIDATION_ERROR — 400, with the offending fields in details
+POST {{baseUrl}}/auth/signup
+Content-Type: application/json
+
+{
+  "name": "A",
+  "email": "not-an-email",
+  "password": "short"
+}
+
+### VALIDATION_ERROR — a bad query string is rejected, not ignored
+GET {{baseUrl}}/products?pageSize=500
+
+### VALIDATION_ERROR — an unknown order status
+GET {{baseUrl}}/orders?status=not-a-status
+Authorization: Bearer {{token}}
+
+### UNAUTHORIZED — 401, no token
+GET {{baseUrl}}/auth/me
+
+### UNAUTHORIZED — 401, a token that is not a JWT
+GET {{baseUrl}}/auth/me
+Authorization: Bearer not-a-jwt
+
+### UNAUTHORIZED — 401, the token without the Bearer scheme
+GET {{baseUrl}}/auth/me
+Authorization: {{token}}
+
+### FORBIDDEN — 403, a signed-in non-admin reaching an admin route
+GET {{baseUrl}}/admin/products
+Authorization: Bearer {{token}}
+
+### INVALID_CREDENTIALS — 401. Identical for a wrong password and an unknown
+# email, so the route cannot be used to find out which addresses are registered.
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "nobody@example.com",
+  "password": "whatever-you-like"
+}
+
+### EMAIL_TAKEN — 409. Case and padding are normalised first, so this still
+# collides with an existing "asha@example.com".
+POST {{baseUrl}}/auth/signup
+Content-Type: application/json
+
+{
+  "name": "Someone Else",
+  "email": "  ASHA@Example.COM  ",
+  "password": "a-good-password"
+}
+
+### NOT_FOUND — 404 for an inactive product, so it looks like it never existed
+GET {{baseUrl}}/products/PASTE_AN_INACTIVE_PRODUCT_SLUG
+
+### NOT_FOUND — 404, not 403, for someone else's order.
+# Paste an order id belonging to a different user: the answer must be
+# identical to the one for an id that does not exist, or ids could be probed.
+GET {{baseUrl}}/orders/PASTE_ANOTHER_USERS_ORDER_ID
+Authorization: Bearer {{token}}
+
+### Price tampering — the price and amount below are IGNORED.
+# The response amount is the sum of the database prices. This is the single
+# most important thing in the API to keep working.
+POST {{baseUrl}}/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "productId": "PASTE_AN_IN_STOCK_PRODUCT_ID", "quantity": 2, "price": 1 }
+  ],
+  "amount": 1,
+  "total": 1,
+  "address": {
+    "fullName": "Asha Rao",
+    "phone": "9876543210",
+    "line1": "12 MG Road",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "pincode": "560001",
+    "country": "India"
+  }
+}
+
+### Role escalation — "role" is ignored. The new user comes back as "user".
+POST {{baseUrl}}/auth/signup
+Content-Type: application/json
+
+{
+  "name": "Would Be Admin",
+  "email": "wouldbe@example.com",
+  "password": "a-good-password",
+  "role": "admin"
+}
+
+### Mass assignment — email and role are ignored here too
+PATCH {{baseUrl}}/profile
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Asha Rao",
+  "email": "someone-elses@example.com",
+  "role": "admin"
+}
+
+### OUT_OF_STOCK — 400. Paste the id of a product with inStock false.
+POST {{baseUrl}}/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "items": [{ "productId": "PASTE_AN_OUT_OF_STOCK_PRODUCT_ID", "quantity": 1 }],
+  "address": {
+    "fullName": "Asha Rao",
+    "phone": "9876543210",
+    "line1": "12 MG Road",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "pincode": "560001",
+    "country": "India"
+  }
+}
+
+### INVALID_STATUS_TRANSITION — 409. An admin may never set "paid".
+PATCH {{baseUrl}}/admin/orders/PASTE_A_PENDING_ORDER_ID/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "paid"
+}
+
+### UNSUPPORTED_FILE_TYPE — 400, uploads are images only
+POST {{baseUrl}}/admin/uploads
+Authorization: Bearer {{adminToken}}
+Content-Type: multipart/form-data; boundary=----Boundary
+
+------Boundary
+Content-Disposition: form-data; name="file"; filename="notes.txt"
+Content-Type: text/plain
+
+this is not an image
+------Boundary--
+
+### BAD_REQUEST — 400, a body that is not valid JSON
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "broken"
+
+### NOT_FOUND — 404 envelope for a route that does not exist
+GET {{baseUrl}}/no-such-route
