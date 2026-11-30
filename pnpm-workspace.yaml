@@ -3,10 +3,12 @@ packages:
   - 'api'
   - 'web'
 
-# Both ship their binaries as platform-specific optional dependencies
-# (@esbuild/darwin-arm64, @cloudflare/workerd-darwin-arm64), so their
-# install scripts are not required.
+# esbuild and workerd ship their binaries as platform-specific optional
+# dependencies (@esbuild/darwin-arm64, @cloudflare/workerd-darwin-arm64), so
+# their install scripts are not required. bcrypt is a native addon: its install
+# script is what fetches/builds the binding, so it must be allowed to run.
 allowBuilds:
+  bcrypt: true
   esbuild: false
   workerd: false
 

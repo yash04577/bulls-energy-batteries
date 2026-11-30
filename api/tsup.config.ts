@@ -1,7 +1,10 @@
 import { defineConfig } from 'tsup'
 
 export default defineConfig({
-  entry: ['src/server.ts'],
+  // The seed scripts are built too, so they can be run on a deployed instance
+  // (`node dist/scripts/seed-admin.js`) where tsx and the other devDependencies
+  // are not installed.
+  entry: ['src/server.ts', 'src/scripts/seed-admin.ts', 'src/scripts/seed-products.ts'],
   outDir: 'dist',
   format: ['esm'],
   target: 'node20',

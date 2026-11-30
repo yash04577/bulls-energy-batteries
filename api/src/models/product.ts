@@ -1,0 +1,88 @@
+import { Schema, model, type Model, type Types } from 'mongoose'
+import type { Product, ProductImage } from '@store/shared'
+import { paiseField } from './common'
+
+export interface ProductImageDoc {
+  url: string
+  publicId: string
+  alt?: string
+}
+
+export interface ProductDoc {
+  _id: Types.ObjectId
+  name: string
+  slug: string
+  description: string
+  price: number
+  compareAtPrice?: number
+  category: string
+  images: ProductImageDoc[]
+  /** Availability is a flag the admin toggles; there are no stock counts. */
+  inStock: boolean
+  /** Hidden from the storefront entirely when false, but still visible in admin. */
+  isActive: boolean
+  createdAt: Date
+  updatedAt: Date
+}
+
+const productImageSubSchema = new Schema<ProductImageDoc>(
+  {
+    url: { type: String, required: true },
+    /** Cloudinary public id, needed to delete the image later. */
+    publicId: { type: String, required: true },
+    alt: { type: String, maxlength: 200 },
+  },
+  { _id: false },
+)
+
+const productSchema = new Schema<ProductDoc>(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 140 },
+    slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
+    description: { type: String, required: true, trim: true, maxlength: 5000 },
+    price: paiseField,
+    compareAtPrice: { ...paiseField, required: false },
+    category: { type: String, required: true, trim: true, index: true, maxlength: 80 },
+    images: { type: [productImageSubSchema], default: [] },
+    inStock: { type: Boolean, required: true, default: true },
+    isActive: { type: Boolean, required: true, default: true },
+  },
+  { timestamps: true },
+)
+
+/** Search for GET /products?q=… . Name matches count for more than a description match. */
+productSchema.index(
+  { name: 'text', description: 'text' },
+  { weights: { name: 10, description: 1 }, name: 'product_text' },
+)
+
+/** The storefront's default listing: active products, newest first. */
+productSchema.index({ isActive: 1, createdAt: -1 })
+
+export const ProductModel: Model<ProductDoc> = model<ProductDoc>('Product', productSchema)
+
+function toApiImage(doc: ProductImageDoc): ProductImage {
+  return {
+    url: doc.url,
+    publicId: doc.publicId,
+    ...(doc.alt ? { alt: doc.alt } : {}),
+  }
+}
+
+export function toApiProduct(doc: ProductDoc): Product {
+  return {
+    id: doc._id.toString(),
+    name: doc.name,
+    slug: doc.slug,
+    description: doc.description,
+    price: doc.price,
+    ...(doc.compareAtPrice === undefined || doc.compareAtPrice === null
+      ? {}
+      : { compareAtPrice: doc.compareAtPrice }),
+    category: doc.category,
+    images: (doc.images ?? []).map(toApiImage),
+    inStock: doc.inStock,
+    isActive: doc.isActive,
+    createdAt: doc.createdAt.toISOString(),
+  }
+}

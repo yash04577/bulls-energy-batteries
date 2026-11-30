@@ -1,17 +1,38 @@
 import { createApp } from './app'
+import { connectDb, disconnectDb } from './config/db'
 import { env } from './config/env'
 import { logger } from './config/logger'
 
-const app = createApp()
+/**
+ * Starts the API. The database connection is established *before* the server
+ * listens, so an instance that cannot reach Mongo never accepts a request.
+ */
+async function start(): Promise<void> {
+  await connectDb()
 
-const server = app.listen(env.PORT, () => {
-  logger.info(`API listening on http://localhost:${env.PORT}`)
-})
+  const app = createApp()
 
-function shutdown(signal: string): void {
-  logger.info(`${signal} received, shutting down`)
-  server.close(() => process.exit(0))
+  const server = app.listen(env.PORT, () => {
+    logger.info(`API listening on http://localhost:${env.PORT}`)
+  })
+
+  let shuttingDown = false
+
+  function shutdown(signal: string): void {
+    if (shuttingDown) return
+    shuttingDown = true
+
+    logger.info(`${signal} received, shutting down`)
+    server.close(() => {
+      void disconnectDb().finally(() => process.exit(0))
+    })
+  }
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'))
+  process.on('SIGINT', () => shutdown('SIGINT'))
 }
 
-process.on('SIGTERM', () => shutdown('SIGTERM'))
-process.on('SIGINT', () => shutdown('SIGINT'))
+start().catch((err: unknown) => {
+  logger.error({ err }, 'Failed to start the API')
+  process.exit(1)
+})
