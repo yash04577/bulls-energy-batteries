@@ -1,5 +1,5 @@
 import { createApp } from './app'
-import { connectDb, disconnectDb } from './config/db'
+import { connectDb, disconnectDb, ensureIndexes } from './config/db'
 import { env } from './config/env'
 import { logger } from './config/logger'
 
@@ -9,6 +9,7 @@ import { logger } from './config/logger'
  */
 async function start(): Promise<void> {
   await connectDb()
+  await ensureIndexes()
 
   const app = createApp()
 

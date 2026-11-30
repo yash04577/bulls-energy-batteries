@@ -15,7 +15,7 @@ export interface UserDoc {
   passwordHash: string
   role: UserRole
   phone?: string
-  addresses: AddressDoc[]
+  addresses: Types.DocumentArray<AddressDoc>
   createdAt: Date
   updatedAt: Date
 }

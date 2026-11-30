@@ -1,6 +1,6 @@
 import mongoose from 'mongoose'
 import { afterAll, afterEach, beforeAll, inject } from 'vitest'
-import { connectDb, disconnectDb } from '../config/db'
+import { connectDb, disconnectDb, ensureIndexes } from '../config/db'
 
 /**
  * Connects each worker to its own database on the shared in-memory server, and
@@ -14,6 +14,10 @@ const workerId = process.env.VITEST_WORKER_ID ?? '1'
 
 beforeAll(async () => {
   await connectDb(inject('mongoUri'), { dbName: `store-test-${workerId}` })
+
+  // Without this a fast test can query before its index exists, and a unique
+  // constraint that is still building does not constrain anything.
+  await ensureIndexes()
 })
 
 afterEach(async () => {

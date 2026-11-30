@@ -1,5 +1,5 @@
 import { emailSchema, passwordSchema } from '@store/shared'
-import { connectDb, disconnectDb } from '../config/db'
+import { connectDb, disconnectDb, ensureIndexes } from '../config/db'
 import { env } from '../config/env'
 import { logger } from '../config/logger'
 import { UserModel } from '../models/user'
@@ -28,8 +28,7 @@ async function main(): Promise<void> {
 
   await connectDb()
 
-  // See seed-products.ts: don't exit before the unique email index exists.
-  await UserModel.init()
+  await ensureIndexes()
 
   const passwordHash = await hashPassword(password.data)
   const existing = await UserModel.findOne({ email: email.data }).lean()

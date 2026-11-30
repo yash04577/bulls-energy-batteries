@@ -1,5 +1,5 @@
 import { Types } from 'mongoose'
-import { connectDb, disconnectDb } from '../config/db'
+import { connectDb, disconnectDb, ensureIndexes } from '../config/db'
 import { logger } from '../config/logger'
 import { ProductModel } from '../models/product'
 import { buildSeedProducts } from './product-seed-data'
@@ -15,10 +15,7 @@ import { buildSeedProducts } from './product-seed-data'
 async function main(): Promise<void> {
   await connectDb()
 
-  // Index builds are kicked off in the background when the model is first
-  // used. A script that writes and exits can outrun them and leave the
-  // collection half-indexed, so wait for them here.
-  await ProductModel.init()
+  await ensureIndexes()
 
   const products = buildSeedProducts()
 

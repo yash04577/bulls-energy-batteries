@@ -5,6 +5,8 @@ import { pinoHttp } from 'pino-http'
 import { logger } from './config/logger'
 import { webOrigins } from './config/env'
 import { healthRouter } from './routes/health'
+import { authRouter } from './routes/auth'
+import { profileRouter } from './routes/profile'
 import { errorHandler, notFoundHandler } from './middleware/error-handler'
 
 /**
@@ -28,6 +30,8 @@ export function createApp(): Express {
   app.use(express.urlencoded({ extended: true, limit: '1mb' }))
 
   app.use(healthRouter)
+  app.use(authRouter)
+  app.use(profileRouter)
 
   app.use(notFoundHandler)
   app.use(errorHandler)

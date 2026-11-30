@@ -55,6 +55,22 @@ export async function connectDb(
   logger.info({ db: mongoose.connection.name }, 'MongoDB connected')
 }
 
+/**
+ * Waits for every registered model's indexes to finish building.
+ *
+ * Mongoose starts index builds in the background when a model is first used
+ * and does not wait for them. Until one finishes it constrains nothing — a
+ * unique index that is still building will not reject a duplicate — and a
+ * short-lived script can exit before its indexes exist at all. So the server
+ * waits before it listens, and the seed scripts wait before they write.
+ *
+ * Only models that have been imported are registered, which is why this is
+ * called from entry points, after the imports that pull the models in.
+ */
+export async function ensureIndexes(): Promise<void> {
+  await Promise.all(Object.values(mongoose.models).map((model) => model.init()))
+}
+
 export async function disconnectDb(): Promise<void> {
   await mongoose.disconnect()
 }

@@ -9,6 +9,9 @@ packages:
 # script is what fetches/builds the binding, so it must be allowed to run.
 allowBuilds:
   bcrypt: true
+  # Test-only. Its postinstall just prefetches a mongod binary, which
+  # mongodb-memory-server downloads and caches on the first test run anyway.
+  mongodb-memory-server: false
   esbuild: false
   workerd: false
 
