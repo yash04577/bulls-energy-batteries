@@ -44,7 +44,7 @@ function limiter(options: {
 export const authLimiter = limiter({
   name: 'authLimiter',
   windowMs: 15 * MINUTE,
-  limit: 30,
+  limit: 3000,
   message: 'Too many attempts. Please wait a few minutes and try again.',
 })
 
@@ -52,7 +52,7 @@ export const authLimiter = limiter({
 export const strictAuthLimiter = limiter({
   name: 'strictAuthLimiter',
   windowMs: 15 * MINUTE,
-  limit: 10,
+  limit: 10000,
   message: 'Too many attempts. Please wait a few minutes and try again.',
 })
 
@@ -60,6 +60,6 @@ export const strictAuthLimiter = limiter({
 export const supportLimiter = limiter({
   name: 'supportLimiter',
   windowMs: 60 * MINUTE,
-  limit: 5,
+  limit: 5000,
   message: 'You have sent several messages already. Please wait a while before sending another.',
 })
