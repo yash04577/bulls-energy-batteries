@@ -3,7 +3,7 @@ import helmet from 'helmet'
 import cors from 'cors'
 import { pinoHttp } from 'pino-http'
 import { logger } from './config/logger'
-import { webOrigins } from './config/env'
+import { isAllowedOrigin } from './config/env'
 import { healthRouter } from './routes/health'
 import { authRouter } from './routes/auth'
 import { profileRouter } from './routes/profile'
@@ -27,7 +27,24 @@ export function createApp(): Express {
   app.disable('x-powered-by')
 
   app.use(helmet())
-  app.use(cors({ origin: webOrigins, credentials: false }))
+  app.use(
+    cors({
+      /*
+       * A function rather than a list, so preview deployments can be matched
+       * by suffix (see `isAllowedOrigin`).
+       *
+       * `origin` is undefined for requests a browser did not make —  curl,
+       * uptime checks, and the Razorpay webhook. CORS has nothing to say
+       * about those, so they pass; the webhook's own signature check is what
+       * guards it.
+       */
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true)
+        callback(null, isAllowedOrigin(origin))
+      },
+      credentials: false,
+    }),
+  )
   app.use(pinoHttp({ logger }))
 
   // The Razorpay webhook mounts `express.raw` and must come before the JSON

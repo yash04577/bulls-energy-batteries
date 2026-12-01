@@ -4,7 +4,12 @@ export default defineConfig({
   // The seed scripts are built too, so they can be run on a deployed instance
   // (`node dist/scripts/seed-admin.js`) where tsx and the other devDependencies
   // are not installed.
-  entry: ['src/server.ts', 'src/scripts/seed-admin.ts', 'src/scripts/seed-products.ts'],
+  entry: [
+    'src/server.ts',
+    'src/scripts/seed-admin.ts',
+    'src/scripts/seed-products.ts',
+    'src/scripts/migrate-paise-to-rupees.ts',
+  ],
   outDir: 'dist',
   format: ['esm'],
   target: 'node20',

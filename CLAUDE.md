@@ -35,7 +35,7 @@ Login, Product CRUD (with image upload), User listing, Order listing (with statu
 - **Backend:** Node 20+, Express, TypeScript, Mongoose, Zod, bcrypt, jsonwebtoken, helmet, cors, express-rate-limit, pino logger, multer (memory storage) → Cloudinary, Resend (email), Razorpay SDK.
 - **DB:** MongoDB Atlas.
 - **Tests:** Vitest + supertest + mongodb-memory-server for the API.
-- **Deploy:** API on Render, web on Vercel (or Netlify/Cloudflare), DB on Atlas.
+- **Deploy:** API on **Render**, web on **Cloudflare Workers**, DB on **MongoDB Atlas**. (Phase 1 chose Cloudflare over the Vercel this originally said; `PROMPTS.md` still assumes Vercel in places. `docs/deploy.md` is the checklist, `docs/DEPLOY-WEB.md` the Cloudflare detail.)
 - IMPORTANT: library versions and setup commands change. For TanStack Start, Tailwind, shadcn, etc., **follow the current official docs**, not memory. Check the docs before scaffolding.
 
 ## 4. Working rules (how you must behave)

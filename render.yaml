@@ -1,0 +1,67 @@
+# Render blueprint for the API (https://render.com/docs/blueprint-spec).
+#
+# The web app is NOT here: it deploys to Cloudflare Workers (docs/DEPLOY-WEB.md).
+# MongoDB is Atlas, not a Render database.
+#
+# Committing this is what keeps the dashboard settings reproducible — every
+# value below is otherwise a field someone has to retype correctly.
+services:
+  - type: web
+    name: bulls-energy-api
+    runtime: node
+    plan: free
+    region: singapore # closest to the Atlas cluster and to customers in India
+
+    # Root directory is deliberately the repo root, NOT api/. pnpm needs the
+    # workspace root to resolve @store/shared, which is a workspace: dependency
+    # published as raw TypeScript.
+    rootDir: .
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @store/api build
+    startCommand: node api/dist/server.js
+
+    healthCheckPath: /health
+
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 20
+
+      # PORT is injected by Render; server.ts reads process.env.PORT.
+
+      # --- set these in the dashboard, never here ---
+      # Secrets use sync:false so Render prompts for them on first deploy and
+      # keeps them out of the repository.
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      - key: WEB_ORIGIN_PREVIEW_SUFFIX
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      # Only the seed script reads these. Set them, run the seed, then clear
+      # them — a long-lived admin password in the environment is a liability.
+      - key: ADMIN_SEED_EMAIL
+        sync: false
+      - key: ADMIN_SEED_PASSWORD
+        sync: false
+
+      - key: JWT_EXPIRES_IN
+        value: 7d

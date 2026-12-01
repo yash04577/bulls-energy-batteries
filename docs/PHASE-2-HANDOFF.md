@@ -204,8 +204,9 @@ When it deploys, `WEB_ORIGIN` on Render must be updated to its URL.
 Nothing is known-broken. These are the loose ends, roughly in priority order.
 
 1. **`MONGODB_URI` has no database name**, so everything lives in a database
-   literally called `test`. Add `/store` before the `?`. Worth doing before
-   real data accumulates — it means a migration later.
+   literally called `test`. Still open — `docs/deploy.md` section 2 has the
+   steps, including that adding `/store` points at an *empty* database and so
+   needs a data copy, not just an edit.
 2. **Cloudinary upload has never run for real.** Still open after 3.1: the
    admin product form now posts a real multipart request to
    `POST /admin/uploads`, and the field name and response shape are pinned by
@@ -214,13 +215,15 @@ Nothing is known-broken. These are the loose ends, roughly in priority order.
    upload — `api/requests/admin.http` request 24, or the admin product form
    against a signed-in admin.
 3. **`NODE_ENV=production` on Render is unconfirmed.** Without it the error
-   handler puts internal error messages into 500 responses.
+   handler puts internal error messages into 500 responses. `render.yaml` now
+   sets it, so a blueprint deploy is covered; a hand-made service is not.
 4. **Test data in the live database** — users matching `smoke-test-*`,
    `deploy-check-*` and `harness-*@example.com`, and their orders. They will
    show up in the admin panel as real customers.
 5. **Confirm the Razorpay webhook points at Render**, not at a dead ngrok URL,
    with `payment.captured`, `order.paid` and `payment.failed` selected. The
-   dashboard's Recent Deliveries panel should show a 200.
+   dashboard's Recent Deliveries panel should show a 200. See `docs/deploy.md`
+   section 7.
 6. **Policy pages are still placeholders** (`/terms`, `/privacy`,
    `/refund-policy`, `/contact`). Razorpay reviews these before activating a
    live account, so they block go-live, not Phase 3.

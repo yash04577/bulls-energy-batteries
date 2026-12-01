@@ -1,6 +1,6 @@
 import { createApp } from './app'
 import { connectDb, disconnectDb, ensureIndexes } from './config/db'
-import { env, webOrigins } from './config/env'
+import { env, webOriginPreviewSuffix, webOrigins } from './config/env'
 import { logger } from './config/logger'
 
 /**
@@ -17,7 +17,10 @@ async function start(): Promise<void> {
     logger.info(`API listening on port ${env.PORT}`)
     // Printed every boot because a CORS misconfiguration is otherwise silent:
     // the browser just reports a blocked request and the server logs nothing.
-    logger.info({ webOrigins }, 'CORS: allowed browser origins')
+    logger.info(
+      { webOrigins, previewSuffix: webOriginPreviewSuffix ?? '(none)' },
+      'CORS: allowed browser origins',
+    )
   })
 
   let shuttingDown = false

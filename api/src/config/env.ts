@@ -29,6 +29,19 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   WEB_ORIGIN: z.string().min(1).default('http://localhost:3000'),
 
+  /**
+   * Optional. Allows Cloudflare preview deployments through CORS without
+   * listing each one, which is impossible — every version gets a new
+   * hostname.
+   *
+   * It is a **host suffix**, and it must be narrow enough to name only our
+   * own worker in our own account, e.g. `-store-web.<subdomain>.workers.dev`.
+   * A suffix of `.workers.dev` would let any Cloudflare account on the
+   * internet call this API from a browser; the startup check below refuses
+   * the obvious ways of writing that.
+   */
+  WEB_ORIGIN_PREVIEW_SUFFIX: z.string().optional(),
+
   MONGODB_URI: requiredUnlessTest('mongodb://127.0.0.1:27017/store-test'),
 
   /** Long enough that the signing key is not the weak link. */
@@ -118,3 +131,67 @@ export const isTest = env.NODE_ENV === 'test'
 export const webOrigins = env.WEB_ORIGIN.split(',')
   .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean)
+
+/**
+ * Suffixes that would open the API to any site on a shared hosting domain.
+ * These are public suffixes: anyone can get a hostname under them, so
+ * matching on them is the same as allowing `*`.
+ */
+const TOO_BROAD_SUFFIXES = [
+  'workers.dev',
+  'pages.dev',
+  'vercel.app',
+  'netlify.app',
+  'onrender.com',
+]
+
+/**
+ * A host suffix for preview deployments, or null.
+ *
+ * Normalised to a leading-dot-free, lowercase host fragment. Refused at boot
+ * if it is one of the shared domains above, or has no dot at all — both mean
+ * "every preview URL on the internet", which is not what anyone intends to
+ * type into a hosting dashboard.
+ */
+export const webOriginPreviewSuffix: string | null = (() => {
+  const raw = env.WEB_ORIGIN_PREVIEW_SUFFIX?.trim().toLowerCase()
+  if (!raw) return null
+
+  const suffix = raw.replace(/^https?:\/\//, '').replace(/\/+$/, '')
+  const bare = suffix.replace(/^[.-]/, '')
+
+  if (!bare.includes('.') || TOO_BROAD_SUFFIXES.includes(bare)) {
+    console.error(
+      `\nWEB_ORIGIN_PREVIEW_SUFFIX="${raw}" would allow every site on a shared\n` +
+        `hosting domain to call this API from a browser. Use a suffix that names\n` +
+        `only your own deployment, e.g. "-store-web.<your-subdomain>.workers.dev".\n`,
+    )
+    process.exit(1)
+  }
+
+  return suffix
+})()
+
+/**
+ * Whether a browser `Origin` may call this API.
+ *
+ * Exact matches come from `WEB_ORIGIN`. Preview deployments match the suffix
+ * above and must be https — a preview is never served over plain http, and
+ * requiring it keeps a lookalike `http://evil-store-web...` out.
+ */
+export function isAllowedOrigin(origin: string): boolean {
+  const normalised = origin.trim().replace(/\/+$/, '')
+  if (webOrigins.includes(normalised)) return true
+  if (!webOriginPreviewSuffix) return false
+
+  let host: string
+  try {
+    const url = new URL(normalised)
+    if (url.protocol !== 'https:') return false
+    host = url.host.toLowerCase()
+  } catch {
+    return false
+  }
+
+  return host.endsWith(webOriginPreviewSuffix)
+}
