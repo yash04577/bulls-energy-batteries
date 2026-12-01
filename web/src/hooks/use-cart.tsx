@@ -27,7 +27,7 @@ export function useCart() {
 export interface CartLine {
   product: Product
   quantity: number
-  /** price × quantity, in paise. Display only — the server recomputes it. */
+  /** price × quantity, in rupees. Display only — the server recomputes it. */
   lineTotal: number
 }
 
@@ -68,7 +68,7 @@ export function useCartLines() {
     lines,
     missing,
     /**
-     * Sum of the lines, in paise. There is no shipping charge in the MVP.
+     * Sum of the lines, in rupees. There is no shipping charge in the MVP.
      *
      * Display only: `POST /orders` recomputes the total from DB prices and
      * ignores anything the client sends (CLAUDE.md section 5).

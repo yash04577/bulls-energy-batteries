@@ -58,7 +58,7 @@ export function productSortSpec(sort: ProductSort): Record<string, 1 | -1> {
   }
 }
 
-/** The `minPrice` / `maxPrice` half of a product filter, in paise. */
+/** The `minPrice` / `maxPrice` half of a product filter, in rupees. */
 export function priceRangeFilter(options: {
   minPrice?: number
   maxPrice?: number

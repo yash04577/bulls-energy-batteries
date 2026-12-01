@@ -27,25 +27,36 @@ export interface CreatedRazorpayOrder {
 }
 
 /**
+ * Rupees → paise, for Razorpay and for nothing else.
+ *
+ * Razorpay's API takes `amount` in the smallest currency unit, so this is the
+ * one boundary in the system where our whole-rupee amounts are converted. It
+ * lives here, next to the call that needs it, so no caller has to remember.
+ */
+export const PAISE_PER_RUPEE = 100
+
+/**
  * Creates the Razorpay order the frontend's Checkout opens against.
  *
  * `receipt` is our own order id, which is what lets a payment in the Razorpay
  * dashboard be traced back to an order here.
  */
 export async function createRazorpayOrder(options: {
-  amountInPaise: number
+  /** Whole rupees, as stored. Converted to paise for Razorpay below. */
+  amountInRupees: number
   receipt: string
 }): Promise<CreatedRazorpayOrder> {
   try {
     const order = await client.orders.create({
-      amount: options.amountInPaise,
+      amount: options.amountInRupees * PAISE_PER_RUPEE,
       currency: CURRENCY,
       receipt: options.receipt,
     })
 
     return {
       id: order.id,
-      amount: Number(order.amount),
+      // Razorpay echoes paise back; converted so callers only ever see rupees.
+      amount: Number(order.amount) / PAISE_PER_RUPEE,
       currency: order.currency,
     }
   } catch (err) {

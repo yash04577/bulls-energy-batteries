@@ -62,7 +62,8 @@ is dropped by Zod before any of this code runs — and the amount is recomputed
 from database prices regardless.
 
 The amount is exactly `Σ (price × quantity)`. No shipping, no discounts
-(CLAUDE.md section 5). Everything is integer paise.
+(CLAUDE.md section 5). Everything is whole integer rupees; only the call to
+Razorpay converts to paise, because its API requires them.
 
 Each line is stored as a **snapshot** of the product at purchase time, so
 renaming or repricing a product later cannot rewrite an order's history.

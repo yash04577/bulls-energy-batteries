@@ -16,13 +16,12 @@ import { Textarea } from '@/components/ui/textarea'
 import { Separator } from '@/components/ui/separator'
 import { FormError, FormField } from '@/components/FormField'
 import { ProductImageUploader } from './ProductImageUploader'
-import { formatPrice, paiseToRupees, rupeesToPaise } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 
 /**
- * Money is typed in **rupees** here because that is what a human reading a
- * price list has in front of them — and converted to integer paise on submit,
- * which is the only representation the rest of the app ever sees
- * (CLAUDE.md section 5).
+ * Money is typed in **rupees**, which is also how it is stored, so nothing is
+ * converted on submit. Prices are whole rupees, so a typed "499.75" is
+ * rounded rather than rejected.
  *
  * The amount fields are kept as strings rather than `z.coerce.number()`: a
  * coerced schema's input type is `unknown`, which makes the form generics far
@@ -67,9 +66,13 @@ export function slugify(name: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
-const rupees = (value: number | undefined) =>
-  value === undefined ? '' : String(paiseToRupees(value))
-const paise = (value: string) => rupeesToPaise(value)
+/**
+ * The admin types rupees and we store rupees, so these only cross the
+ * string/number boundary of a text input. `Math.round` keeps a typed
+ * "499.75" from reaching the API as a float it would reject.
+ */
+const rupees = (value: number | undefined) => (value === undefined ? '' : String(value))
+const toRupees = (value: string) => Math.round(Number(value))
 
 export function ProductForm({
   product,
@@ -123,9 +126,9 @@ export function ProductForm({
         name: values.name,
         slug: values.slug,
         description: values.description,
-        price: paise(values.priceRupees),
+        price: toRupees(values.priceRupees),
         ...(values.compareAtPriceRupees
-          ? { compareAtPrice: paise(values.compareAtPriceRupees) }
+          ? { compareAtPrice: toRupees(values.compareAtPriceRupees) }
           : {}),
         category: values.category,
         images,
@@ -197,8 +200,8 @@ export function ProductForm({
           error={errors.priceRupees?.message}
           hint={
             priceValue && Number(priceValue) > 0
-              ? `Stored as ${paise(priceValue)} paise — ${formatPrice(paise(priceValue))}`
-              : 'Entered in rupees, stored in paise.'
+              ? `Saved as ${formatPrice(toRupees(priceValue))}`
+              : 'Whole rupees, e.g. 499.'
           }
         >
           <Input id="priceRupees" inputMode="decimal" {...register('priceRupees')} />

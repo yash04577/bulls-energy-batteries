@@ -35,7 +35,7 @@ const app = createApp()
 const NEW_PRODUCT = {
   name: 'Samsung 35E Cell',
   description: 'A workhorse 18650 for pack building.',
-  price: 49900,
+  price: 499,
   category: 'Lithium Cells',
   images: [{ url: 'https://example.test/a.jpg', publicId: 'store/products/a' }],
 }
@@ -100,9 +100,9 @@ describe('GET /admin/products', () => {
   })
 
   it('honours sort and the price range, as route 11 does', async () => {
-    await createTestProduct({ name: 'Beta', price: 30000 })
-    await createTestProduct({ name: 'Alpha', price: 10000, isActive: false })
-    await createTestProduct({ name: 'Gamma', price: 90000 })
+    await createTestProduct({ name: 'Beta', price: 300 })
+    await createTestProduct({ name: 'Alpha', price: 100, isActive: false })
+    await createTestProduct({ name: 'Gamma', price: 900 })
     const { token } = await createTestAdmin()
 
     const auth = bearer(token)
@@ -112,12 +112,12 @@ describe('GET /admin/products', () => {
       .set('Authorization', auth)
     const inRange = await request(app)
       .get('/admin/products')
-      .query({ minPrice: 20000, maxPrice: 50000 })
+      .query({ minPrice: 200, maxPrice: 500 })
       .set('Authorization', auth)
 
     // Sorting still spans inactive products, which only the admin list shows.
     expect(byPrice.body.data.map((p: { price: number }) => p.price)).toEqual([
-      10000, 30000, 90000,
+      100, 300, 900,
     ])
     expect(inRange.body.data.map((p: { name: string }) => p.name)).toEqual(['Beta'])
   })
@@ -149,7 +149,7 @@ describe('POST /admin/products', () => {
     expect(response.body.data).toMatchObject({
       name: 'Samsung 35E Cell',
       slug: 'samsung-35e-cell',
-      price: 49900,
+      price: 499,
       inStock: true,
       isActive: true,
     })
@@ -181,7 +181,7 @@ describe('POST /admin/products', () => {
     expect(response.body.error.code).toBe('SLUG_TAKEN')
   })
 
-  it('rejects a price that is not an integer number of paise', async () => {
+  it('rejects a price that is not a whole number of rupees', async () => {
     const { token } = await createTestAdmin()
 
     const response = await request(app)
@@ -196,16 +196,16 @@ describe('POST /admin/products', () => {
 
 describe('PUT /admin/products/:id', () => {
   it('updates only the fields sent', async () => {
-    const product = await createTestProduct({ name: 'Before', price: 10000 })
+    const product = await createTestProduct({ name: 'Before', price: 100 })
     const { token } = await createTestAdmin()
 
     const response = await request(app)
       .put(`/admin/products/${product._id.toString()}`)
       .set('Authorization', bearer(token))
-      .send({ price: 20000 })
+      .send({ price: 200 })
 
     expect(response.status).toBe(200)
-    expect(response.body.data).toMatchObject({ name: 'Before', price: 20000 })
+    expect(response.body.data).toMatchObject({ name: 'Before', price: 200 })
   })
 
   it('deletes images removed from the product, after the save succeeds', async () => {
@@ -260,7 +260,7 @@ describe('PUT /admin/products/:id', () => {
     const response = await request(app)
       .put(`/admin/products/${missingId()}`)
       .set('Authorization', bearer(token))
-      .send({ price: 20000 })
+      .send({ price: 200 })
 
     expect(response.status).toBe(404)
   })

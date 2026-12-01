@@ -48,22 +48,22 @@ describe('models', () => {
   })
 
   it('maps a product to the contract shape', async () => {
-    const product = await createTestProduct({ name: 'Cell', price: 49900, compareAtPrice: 59900 })
+    const product = await createTestProduct({ name: 'Cell', price: 499, compareAtPrice: 599 })
 
     const api = toApiProduct(product)
 
     expect(api).toMatchObject({
       name: 'Cell',
-      price: 49900,
-      compareAtPrice: 59900,
+      price: 499,
+      compareAtPrice: 599,
       inStock: true,
       isActive: true,
     })
     expect(api.images[0]).toMatchObject({ url: expect.any(String), publicId: expect.any(String) })
   })
 
-  it('rejects a price that is not a whole number of paise', async () => {
-    await expect(createTestProduct({ price: 499.5 })).rejects.toThrow(/whole number of paise/)
+  it('rejects a price that is not a whole number of rupees', async () => {
+    await expect(createTestProduct({ price: 499.5 })).rejects.toThrow(/whole number of rupees/)
   })
 
   it('finds a product by its text index', async () => {
@@ -78,7 +78,7 @@ describe('models', () => {
 
   it('stores an order as a snapshot and maps it to the contract shape', async () => {
     const { user, id: userId } = await createTestUser()
-    const product = await createTestProduct({ name: 'Original Name', price: 49900 })
+    const product = await createTestProduct({ name: 'Original Name', price: 499 })
 
     const order = await OrderModel.create({
       user: user._id,
@@ -92,7 +92,7 @@ describe('models', () => {
           quantity: 2,
         },
       ],
-      amount: 99800,
+      amount: 998,
       currency: 'INR',
       address: {
         fullName: 'Asha Rao',
@@ -111,8 +111,8 @@ describe('models', () => {
 
     const api = toApiOrder(order)
 
-    expect(api).toMatchObject({ userId, amount: 99800, currency: 'INR', status: 'pending' })
-    expect(api.items[0]).toMatchObject({ name: 'Original Name', price: 49900, quantity: 2 })
+    expect(api).toMatchObject({ userId, amount: 998, currency: 'INR', status: 'pending' })
+    expect(api.items[0]).toMatchObject({ name: 'Original Name', price: 499, quantity: 2 })
     expect(api.address).toMatchObject({ city: 'Bengaluru', country: 'India' })
     // A snapshot carries no address id.
     expect('id' in api.address).toBe(false)

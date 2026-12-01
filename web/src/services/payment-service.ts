@@ -8,6 +8,7 @@ import {
   CheckoutDismissedError,
   CheckoutFailedError,
   loadRazorpay,
+  PAISE_PER_RUPEE,
   type RazorpayFailure,
   type RazorpaySuccess,
 } from '@/lib/razorpay'
@@ -56,7 +57,8 @@ export const paymentService = {
       const checkout = new Razorpay({
         key: handoff.keyId,
         order_id: handoff.razorpayOrderId,
-        amount: handoff.amount,
+        // `handoff.amount` is whole rupees; Checkout wants paise.
+        amount: handoff.amount * PAISE_PER_RUPEE,
         currency: handoff.currency,
         name: 'Bulls Energy',
         description: `Order ${handoff.orderId}`,

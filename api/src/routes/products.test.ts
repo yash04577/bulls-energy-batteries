@@ -51,14 +51,14 @@ describe('GET /products', () => {
     expect(response.body.data[0].category).toBe('Chargers')
   })
 
-  it('filters by a price range in paise', async () => {
-    await createTestProduct({ name: 'Cheap', price: 10000 })
-    await createTestProduct({ name: 'Mid', price: 50000 })
-    await createTestProduct({ name: 'Dear', price: 90000 })
+  it('filters by a price range in rupees', async () => {
+    await createTestProduct({ name: 'Cheap', price: 100 })
+    await createTestProduct({ name: 'Mid', price: 500 })
+    await createTestProduct({ name: 'Dear', price: 900 })
 
     const response = await request(app)
       .get('/products')
-      .query({ minPrice: 20000, maxPrice: 60000 })
+      .query({ minPrice: 200, maxPrice: 600 })
 
     expect(response.body.data.map((p: { name: string }) => p.name)).toEqual(['Mid'])
   })
@@ -74,19 +74,19 @@ describe('GET /products', () => {
   })
 
   it('sorts by price and name on request', async () => {
-    await createTestProduct({ name: 'Beta', price: 30000 })
-    await createTestProduct({ name: 'Alpha', price: 10000 })
-    await createTestProduct({ name: 'Gamma', price: 20000 })
+    await createTestProduct({ name: 'Beta', price: 300 })
+    await createTestProduct({ name: 'Alpha', price: 100 })
+    await createTestProduct({ name: 'Gamma', price: 200 })
 
     const ascending = await request(app).get('/products').query({ sort: 'price_asc' })
     const descending = await request(app).get('/products').query({ sort: 'price_desc' })
     const byName = await request(app).get('/products').query({ sort: 'name_asc' })
 
     expect(ascending.body.data.map((p: { price: number }) => p.price)).toEqual([
-      10000, 20000, 30000,
+      100, 200, 300,
     ])
     expect(descending.body.data.map((p: { price: number }) => p.price)).toEqual([
-      30000, 20000, 10000,
+      300, 200, 100,
     ])
     expect(byName.body.data.map((p: { name: string }) => p.name)).toEqual([
       'Alpha',
@@ -157,11 +157,11 @@ describe('GET /products?ids=', () => {
   })
 
   it('ignores the other filters when ids is present', async () => {
-    const product = await createTestProduct({ category: 'Chargers', price: 90000 })
+    const product = await createTestProduct({ category: 'Chargers', price: 900 })
 
     const response = await request(app)
       .get('/products')
-      .query({ ids: product._id.toString(), category: 'Lithium Cells', maxPrice: 1000 })
+      .query({ ids: product._id.toString(), category: 'Lithium Cells', maxPrice: 10 })
 
     expect(response.body.data).toHaveLength(1)
   })

@@ -79,7 +79,7 @@ export async function createTestProduct(
     name: options.name ?? `Test Product ${suffix}`,
     slug,
     description: options.description ?? 'A product that exists only for a test.',
-    price: options.price ?? 49900,
+    price: options.price ?? 499,
     ...(options.compareAtPrice === undefined ? {} : { compareAtPrice: options.compareAtPrice }),
     category: options.category ?? 'Lithium Cells',
     images: options.images ?? [
@@ -120,7 +120,7 @@ export async function createTestOrder(
       productId: new Types.ObjectId(),
       name: `Ordered Product ${suffix}`,
       slug: `ordered-product-${suffix}`,
-      price: 49900,
+      price: 499,
       quantity: 2,
     },
   ]

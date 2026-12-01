@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "seed:admin": "tsx src/scripts/seed-admin.ts",
-    "seed:products": "tsx src/scripts/seed-products.ts"
+    "seed:products": "tsx src/scripts/seed-products.ts",
+    "migrate:rupees": "tsx src/scripts/migrate-paise-to-rupees.ts"
   },
   "dependencies": {
     "@store/shared": "workspace:*",

@@ -48,11 +48,14 @@ login for each.
 
 ### Money
 
-Integer **paise** everywhere — DB, API, frontend state, URL search params.
-`web/src/lib/format.ts` is the only module that converts, via `formatPrice`,
-`paiseToRupees`, `rupeesToPaise` and `priceToDecimalString`. A repo grep for
-`/ 100` or `* 100` outside that file should stay empty; if it does not,
-something has drifted.
+Whole integer **rupees** everywhere — DB, API, frontend state, URL search
+params. (This was integer paise until the unit change after Phase 3.2.)
+`web/src/lib/format.ts` only formats now — `formatPrice` adds the symbol and
+the Indian digit grouping, `priceToDecimalString` writes `"899.00"` for
+JSON-LD. There is no unit conversion left in the web app at all. The single
+`* 100` in the whole system is in `api/src/services/razorpay.ts`, because
+Razorpay's API takes paise; a repo grep for `/ 100` or `* 100` anywhere else
+means something has drifted.
 
 **There is no shipping charge and no discounts.** An order's `amount` is
 exactly the sum of its items. Delivery is arranged manually outside the app.
@@ -163,7 +166,7 @@ Everything else keeps its signature exactly.
 
 | Route                 | Params                                                              | Notes                                                                                                                      |
 | --------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `GET /products`       | `q`, `category`, `minPrice`, `maxPrice`, `sort`, `page`, `pageSize` | Prices in **paise**. `sort` ∈ `newest\|price_asc\|price_desc\|name_asc`. Browse uses `pageSize=12`.                        |
+| `GET /products`       | `q`, `category`, `minPrice`, `maxPrice`, `sort`, `page`, `pageSize` | Prices in **rupees**. `sort` ∈ `newest\|price_asc\|price_desc\|name_asc`. Browse uses `pageSize=12`.                        |
 | `GET /products`       | `ids`                                                               | Comma-separated. The cart resolves all its lines in one request. Other filters ignored; missing ids omitted, not an error. |
 | `GET /products`       | `sort=newest&pageSize=8`                                            | Landing "new arrivals".                                                                                                    |
 | `GET /products`       | `category=…&pageSize=5`                                             | Product page "related" rail; the UI drops the current product itself.                                                      |

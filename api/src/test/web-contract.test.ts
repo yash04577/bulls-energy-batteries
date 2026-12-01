@@ -80,7 +80,7 @@ describe('admin responses match the shapes @store/web is typed against', () => {
       .send({
         name: 'Contract Check Cell',
         description: 'Created by the web-contract test.',
-        price: 49900,
+        price: 499,
         category: 'Lithium Cells',
         images: [],
         inStock: true,
@@ -94,11 +94,11 @@ describe('admin responses match the shapes @store/web is typed against', () => {
     const updated = await request(app)
       .put(`/admin/products/${id}`)
       .set('Authorization', `Bearer ${admin.token}`)
-      .send({ price: 59900, inStock: false })
+      .send({ price: 599, inStock: false })
       .expect(200)
 
     expect(() => envelope(productSchema).parse(updated.body)).not.toThrow()
-    expect(updated.body.data.price).toBe(59900)
+    expect(updated.body.data.price).toBe(599)
 
     const deleted = await request(app)
       .delete(`/admin/products/${id}`)

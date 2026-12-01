@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { idSchema, isoDateSchema, paiseSchema } from './common'
+import { idSchema, isoDateSchema, rupeesSchema } from './common'
 
 export const productImageSchema = z.object({
   url: z.url(),
@@ -22,10 +22,10 @@ export const productSchema = z.object({
   name: z.string().trim().min(2).max(140),
   slug: slugSchema,
   description: z.string().trim().min(1).max(5000),
-  /** Selling price, in paise. */
-  price: paiseSchema,
-  /** Optional struck-through "was" price, in paise. */
-  compareAtPrice: paiseSchema.optional(),
+  /** Selling price, in whole rupees. */
+  price: rupeesSchema,
+  /** Optional struck-through "was" price, in whole rupees. */
+  compareAtPrice: rupeesSchema.optional(),
   category: z.string().trim().min(1).max(80),
   images: z.array(productImageSchema).default([]),
   /**
@@ -84,8 +84,8 @@ export const createProductRequestSchema = z.object({
   name: productSchema.shape.name,
   slug: slugSchema.optional(),
   description: productSchema.shape.description,
-  price: paiseSchema,
-  compareAtPrice: paiseSchema.optional(),
+  price: rupeesSchema,
+  compareAtPrice: rupeesSchema.optional(),
   category: productSchema.shape.category,
   images: z.array(productImageSchema).default([]),
   inStock: z.boolean().default(true),

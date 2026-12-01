@@ -31,8 +31,9 @@ import { canonical, seo } from '@/lib/seo'
  * refresh and works with the back button. All keys are optional, which keeps
  * a bare `<Link to="/products">` valid.
  *
- * Prices are in **paise**, like everywhere else in the app and like the API's
- * own `ProductListQuery` — the inputs convert to rupees for display only.
+ * Prices are in **rupees**, like everywhere else in the app and like the
+ * API's own `ProductListQuery`, so a shared URL reads the way a human would
+ * write it: `?minPrice=500&maxPrice=5000`.
  */
 export interface ProductSearch {
   q?: string

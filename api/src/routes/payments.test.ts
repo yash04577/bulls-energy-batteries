@@ -20,7 +20,7 @@ import {
  * against a stubbed version of them would prove nothing.
  */
 const gateway = vi.hoisted(() => ({
-  created: [] as { amountInPaise: number; receipt: string }[],
+  created: [] as { amountInRupees: number; receipt: string }[],
   shouldFail: false,
   nextId: 'order_RZPTEST000001',
 }))
@@ -30,13 +30,13 @@ vi.mock('../services/razorpay', async (importOriginal) => {
 
   return {
     ...actual,
-    createRazorpayOrder: vi.fn(async (options: { amountInPaise: number; receipt: string }) => {
+    createRazorpayOrder: vi.fn(async (options: { amountInRupees: number; receipt: string }) => {
       gateway.created.push(options)
       if (gateway.shouldFail) {
         const { AppError } = await import('../utils/app-error')
         throw new AppError(502, 'PAYMENT_GATEWAY_ERROR', 'Gateway down')
       }
-      return { id: gateway.nextId, amount: options.amountInPaise, currency: 'INR' }
+      return { id: gateway.nextId, amount: options.amountInRupees, currency: 'INR' }
     }),
   }
 })
@@ -103,7 +103,7 @@ function webhookRequest(options: {
 describe('POST /orders', () => {
   it('computes the amount from database prices and stores snapshots', async () => {
     const { token, user } = await createTestUser()
-    const product = await createTestProduct({ name: 'Cell', price: 49900 })
+    const product = await createTestProduct({ name: 'Cell', price: 499 })
 
     const response = await request(app)
       .post('/orders')
@@ -115,27 +115,28 @@ describe('POST /orders', () => {
 
     expect(response.status).toBe(201)
     expect(response.body.data).toMatchObject({
-      amount: 149700,
+      amount: 1497,
       currency: 'INR',
       razorpayOrderId: 'order_RZPTEST000001',
       keyId: env.RAZORPAY_KEY_ID,
     })
 
     const stored = await OrderModel.findById(response.body.data.orderId)
-    expect(stored).toMatchObject({ amount: 149700, status: 'pending' })
+    expect(stored).toMatchObject({ amount: 1497, status: 'pending' })
     expect(stored?.user.toString()).toBe(user._id.toString())
-    expect(stored?.items[0]).toMatchObject({ name: 'Cell', price: 49900, quantity: 3 })
+    expect(stored?.items[0]).toMatchObject({ name: 'Cell', price: 499, quantity: 3 })
 
     // Razorpay is asked for the same amount, with our order id as the receipt.
+    // Razorpay is asked for the rupee total; the service converts to paise.
     expect(gateway.created[0]).toEqual({
-      amountInPaise: 149700,
+      amountInRupees: 1497,
       receipt: response.body.data.orderId,
     })
   })
 
   it('ignores a price and total sent by the client', async () => {
     const { token } = await createTestUser()
-    const product = await createTestProduct({ price: 49900 })
+    const product = await createTestProduct({ price: 499 })
 
     const response = await request(app)
       .post('/orders')
@@ -149,17 +150,17 @@ describe('POST /orders', () => {
       })
 
     expect(response.status).toBe(201)
-    expect(response.body.data.amount).toBe(49900)
+    expect(response.body.data.amount).toBe(499)
 
     const stored = await OrderModel.findById(response.body.data.orderId)
-    expect(stored?.amount).toBe(49900)
-    expect(stored?.items[0].price).toBe(49900)
+    expect(stored?.amount).toBe(499)
+    expect(stored?.items[0].price).toBe(499)
   })
 
   it('sums several lines', async () => {
     const { token } = await createTestUser()
-    const first = await createTestProduct({ price: 49900 })
-    const second = await createTestProduct({ price: 10050 })
+    const first = await createTestProduct({ price: 499 })
+    const second = await createTestProduct({ price: 100 })
 
     const response = await request(app)
       .post('/orders')
@@ -172,7 +173,7 @@ describe('POST /orders', () => {
         address: TEST_ADDRESS,
       })
 
-    expect(response.body.data.amount).toBe(49900 * 2 + 10050 * 3)
+    expect(response.body.data.amount).toBe(499 * 2 + 100 * 3)
   })
 
   it('refuses an out-of-stock product', async () => {

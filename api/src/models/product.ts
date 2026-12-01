@@ -1,6 +1,6 @@
 import { Schema, model, type Model, type Types } from 'mongoose'
 import type { Product, ProductImage } from '@store/shared'
-import { paiseField } from './common'
+import { rupeesField } from './common'
 
 export interface ProductImageDoc {
   url: string
@@ -40,8 +40,8 @@ const productSchema = new Schema<ProductDoc>(
     name: { type: String, required: true, trim: true, maxlength: 140 },
     slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
     description: { type: String, required: true, trim: true, maxlength: 5000 },
-    price: paiseField,
-    compareAtPrice: { ...paiseField, required: false },
+    price: rupeesField,
+    compareAtPrice: { ...rupeesField, required: false },
     category: { type: String, required: true, trim: true, index: true, maxlength: 80 },
     images: { type: [productImageSubSchema], default: [] },
     inStock: { type: Boolean, required: true, default: true },

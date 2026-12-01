@@ -55,8 +55,9 @@ export async function createOrder(req: Request, res: Response): Promise<void> {
     }
   })
 
-  // The total, from database prices. No shipping and no discounts in the MVP,
-  // so an order's amount is exactly the sum of its lines.
+  // The total, from database prices, in whole rupees. No shipping and no
+  // discounts in the MVP, so an order's amount is exactly the sum of its
+  // lines — and because both sides are integers, exactly is literal.
   const amount = items.reduce((sum, item) => sum + item.price * item.quantity, 0)
 
   const order = await OrderModel.create({
@@ -71,7 +72,7 @@ export async function createOrder(req: Request, res: Response): Promise<void> {
   let razorpayOrder
   try {
     razorpayOrder = await createRazorpayOrder({
-      amountInPaise: amount,
+      amountInRupees: amount,
       // Our own order id, so a payment in the Razorpay dashboard can be traced
       // back to an order here.
       receipt: order._id.toString(),

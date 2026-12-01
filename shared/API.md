@@ -27,7 +27,11 @@ Keep this file updated whenever a route changes (CLAUDE.md section 5).
 | admin   | valid JWT **and** `role === "admin"`                            |
 | webhook | no JWT; authenticated by `X-Razorpay-Signature` on the raw body |
 
-**Money** — every amount is an integer number of **paise**. `₹499` is `49900`.
+**Money** — every amount is a whole number of **rupees**. `₹499` is `499`.
+Integer, never decimal, so totals are exact; the store cannot price anything
+at ₹499.50. Razorpay's own API takes paise, so the API multiplies by 100 when
+it creates a Razorpay order — that conversion never appears in a request or
+response below.
 Currency is always `INR`. There is **no shipping charge and no discount** in the
 MVP: an order's `amount` is exactly the sum of item price × quantity. Delivery
 is arranged manually outside the app.
@@ -97,7 +101,7 @@ Notes:
 
 Notes:
 
-- `ProductListQuery`: `q`, `ids`, `category`, `minPrice`, `maxPrice` (paise),
+- `ProductListQuery`: `q`, `ids`, `category`, `minPrice`, `maxPrice` (rupees),
   `sort` (`newest` \| `price_asc` \| `price_desc` \| `name_asc`), `page`,
   `pageSize` (max 60, default 12).
 - `ids` is a comma-separated list of product ids and is how the cart resolves

@@ -1,6 +1,6 @@
 import { Schema, model, type Model, type Types } from 'mongoose'
 import { CURRENCY, orderStatusSchema, type Order, type OrderItem, type OrderStatus } from '@store/shared'
-import { addressFields, paiseField, toApiAddressSnapshot, type AddressFields } from './common'
+import { addressFields, rupeesField, toApiAddressSnapshot, type AddressFields } from './common'
 
 /**
  * A line on an order: a snapshot taken when the order was placed, so renaming,
@@ -43,7 +43,7 @@ const orderItemSubSchema = new Schema<OrderItemDoc>(
     productId: { type: Schema.Types.ObjectId, ref: 'Product', required: true },
     name: { type: String, required: true, maxlength: 140 },
     slug: { type: String, required: true },
-    price: paiseField,
+    price: rupeesField,
     image: { type: String },
     quantity: { type: Number, required: true, min: 1 },
   },
@@ -63,7 +63,7 @@ const orderSchema = new Schema<OrderDoc>(
         message: 'An order must have at least one item',
       },
     },
-    amount: paiseField,
+    amount: rupeesField,
     currency: { type: String, required: true, enum: [CURRENCY], default: CURRENCY },
     address: { type: addressSnapshotSubSchema, required: true },
     status: {

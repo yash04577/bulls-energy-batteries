@@ -5,12 +5,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatPrice, paiseToRupees, rupeesToPaise } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export interface FilterValues {
   category?: string | undefined
-  /** Both bounds are in paise, matching the API query and the rest of the app. */
+  /** Both bounds are in rupees, matching the API query and the rest of the app. */
   minPrice?: number | undefined
   maxPrice?: number | undefined
 }
@@ -24,17 +24,22 @@ interface ProductFiltersProps {
   onApplied?: () => void
 }
 
-/** The inputs are in rupees; everything else here is paise. */
-function toRupeeInput(paise: number | undefined): string {
-  return paise === undefined ? '' : String(Math.round(paiseToRupees(paise)))
+/**
+ * Inputs and state are both in rupees now, so these only move between a text
+ * field and a number — no unit conversion left to get wrong.
+ */
+function toRupeeInput(amount: number | undefined): string {
+  return amount === undefined ? '' : String(amount)
 }
 
-function toPaise(rupees: string): number | undefined {
-  const trimmed = rupees.trim()
+function toRupees(input: string): number | undefined {
+  const trimmed = input.trim()
   if (!trimmed) return undefined
   const value = Number(trimmed)
   if (!Number.isFinite(value) || value < 0) return undefined
-  return rupeesToPaise(value)
+  // Prices are whole rupees, so a typed "499.75" rounds rather than being
+  // stored as a float.
+  return Math.round(value)
 }
 
 export function ProductFilters({
@@ -119,8 +124,8 @@ function PriceFilter({
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     onApply(
-      toPaise(String(form.get('minPrice') ?? '')),
-      toPaise(String(form.get('maxPrice') ?? '')),
+      toRupees(String(form.get('minPrice') ?? '')),
+      toRupees(String(form.get('maxPrice') ?? '')),
     )
   }
 

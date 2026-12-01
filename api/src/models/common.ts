@@ -10,17 +10,17 @@ import type { AddressSnapshot } from '@store/shared'
  */
 
 /**
- * Money is always an integer number of paise (CLAUDE.md section 5). The
- * integer check is here because a float that reaches the database is a bug
- * that only shows up much later, as a rounding error on an invoice.
+ * Money is always a whole number of rupees. The integer check is here because
+ * a float that reaches the database is a bug that only shows up much later,
+ * as a rounding error on an invoice.
  */
-export const paiseField = {
+export const rupeesField = {
   type: Number,
   required: true,
   min: 0,
   validate: {
     validator: Number.isInteger,
-    message: '{PATH} must be a whole number of paise',
+    message: '{PATH} must be a whole number of rupees',
   },
 }
 

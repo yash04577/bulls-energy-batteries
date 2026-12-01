@@ -92,11 +92,11 @@ describe('GET /orders/:id', () => {
     expect(response.status).toBe(200)
     expect(response.body.data).toMatchObject({
       id: order._id.toString(),
-      amount: 99800,
+      amount: 998,
       currency: 'INR',
       status: 'pending',
     })
-    expect(response.body.data.items[0]).toMatchObject({ price: 49900, quantity: 2 })
+    expect(response.body.data.items[0]).toMatchObject({ price: 499, quantity: 2 })
     expect(response.body.data.address).toMatchObject({ city: 'Bengaluru' })
   })
 

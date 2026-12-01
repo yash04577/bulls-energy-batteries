@@ -46,7 +46,9 @@ at 92.9%.
 ## 2. Decisions the frontend needs to know
 
 ### Money and totals
-Integer paise everywhere. `POST /orders` accepts **only**
+Whole integer rupees everywhere (changed from paise after Phase 3.2 — see
+CLAUDE.md section 5; Razorpay still takes paise, converted in
+`createRazorpayOrder` alone). `POST /orders` accepts **only**
 `{ productId, quantity }[]` and an address — there is no price field in the
 request schema, and the amount is recomputed from database prices regardless.
 Whatever the cart shows is a preview; the order's `amount` is the server's

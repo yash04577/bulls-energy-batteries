@@ -111,7 +111,7 @@ Everything under `/admin` is `noindex, nofollow`.
 | Admin sign in | `/admin/login`        | The only `/admin/*` page with no guard and no sidebar  |
 | Dashboard     | `/admin`              | Revenue, orders to ship, stock, admin count            |
 | Products      | `/admin/products`     | Search, pagination, status badges, delete confirmation |
-| New product   | `/admin/products/new` | Slug auto-fills, ₹→paise hint, image upload            |
+| New product   | `/admin/products/new` | Slug auto-fills, price in ₹, image upload              |
 | Edit product  | `/admin/products/:id` | Slug does **not** auto-change on rename                |
 | Users         | `/admin/users`        | Search, role badge, order count (read-only)            |
 | Orders        | `/admin/orders`       | Status filter, search by id/email, status dropdown     |

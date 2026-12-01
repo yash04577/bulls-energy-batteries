@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { addressInputSchema, addressSnapshotSchema } from './address'
 import { cartItemSchema } from './cart'
-import { currencySchema, idSchema, isoDateSchema, paiseSchema } from './common'
+import { currencySchema, idSchema, isoDateSchema, rupeesSchema } from './common'
 import { slugSchema } from './product'
 
 /* ------------------------------------------------------------------ */
@@ -56,8 +56,8 @@ export const orderItemSchema = z.object({
   productId: idSchema,
   name: z.string().min(1).max(140),
   slug: slugSchema,
-  /** Unit price in paise, as it was when the order was placed. */
-  price: paiseSchema,
+  /** Unit price in whole rupees, as it was when the order was placed. */
+  price: rupeesSchema,
   image: z.url().optional(),
   quantity: z.number().int().min(1),
 })
@@ -69,11 +69,11 @@ export const orderSchema = z.object({
   userId: idSchema,
   items: z.array(orderItemSchema).min(1),
   /**
-   * Total charged, in paise. Exactly the sum of item price × quantity —
+   * Total charged, in whole rupees. Exactly the sum of item price × quantity —
    * there is no shipping charge or discount in the MVP. Always computed by
    * the server from DB prices, never taken from the client.
    */
-  amount: paiseSchema,
+  amount: rupeesSchema,
   currency: currencySchema,
   address: addressSnapshotSchema,
   status: orderStatusSchema,
@@ -120,7 +120,7 @@ export type CreateOrderRequest = z.infer<typeof createOrderRequestSchema>
 export const createOrderResponseSchema = z.object({
   orderId: idSchema,
   razorpayOrderId: z.string().min(1),
-  amount: paiseSchema,
+  amount: rupeesSchema,
   currency: currencySchema,
   /** Public Razorpay key id. Never the secret. */
   keyId: z.string().min(1),

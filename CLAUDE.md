@@ -69,7 +69,9 @@ Login, Product CRUD (with image upload), User listing, Order listing (with statu
 - Passwords hashed with bcrypt (cost 10+). Forgot password uses a random token, stored hashed, expires in 30 minutes, single use.
 
 ### Money
-- **All prices are integers in paise** (₹499 = 49900) everywhere: DB, API, frontend state. Format to rupees only in the UI via one helper `formatPrice()`.
+- **All prices are whole integer rupees** (₹499 = 499) everywhere: DB, API, frontend state, URLs. Format for display via one helper `formatPrice()`.
+- Integer, never a float: money held as a decimal drifts (`0.1 + 0.2 !== 0.3`). The cost is that a price cannot be ₹499.50 — only whole rupees. Forms round what a human types.
+- **Razorpay is the one exception, and it is not ours to make:** it takes amounts in paise. Multiply by 100 at the two Razorpay boundaries only — `createRazorpayOrder` on the API, and the Checkout modal options in `web/src/lib/razorpay.ts`. Nowhere else.
 - Currency is INR only.
 - **No shipping charge and no discounts in the MVP.** An order total is exactly the sum of its items; delivery is arranged manually outside the app.
 
@@ -80,7 +82,7 @@ Login, Product CRUD (with image upload), User listing, Order listing (with statu
 ## 6. Payment rules (Razorpay) — critical
 
 Flow:
-1. `POST /orders` (auth): validate items, check each product is active and `inStock`, compute total from DB prices, create Order with status `pending`, create Razorpay order (amount in paise, `receipt` = our order id), store `razorpayOrderId` on the Order, return `{ orderId, razorpayOrderId, amount, currency, keyId }`.
+1. `POST /orders` (auth): validate items, check each product is active and `inStock`, compute total from DB prices, create Order with status `pending`, create Razorpay order (our rupee amount × 100, since Razorpay takes paise; `receipt` = our order id), store `razorpayOrderId` on the Order, return `{ orderId, razorpayOrderId, amount, currency, keyId }`.
 2. Frontend opens Razorpay Checkout with that data.
 3. On success the frontend calls `POST /payments/verify` with `razorpay_order_id`, `razorpay_payment_id`, `razorpay_signature`. Backend verifies the HMAC-SHA256 signature using the key secret (timing-safe compare), then marks the order `paid`.
 4. **Webhook** `POST /webhooks/razorpay` is the source of truth. Verify `X-Razorpay-Signature` against the **raw body** (use `express.raw` on this route only, before the JSON parser). Handle `payment.captured` / `order.paid`. Must be **idempotent**: processing the same event twice must not double-update the order. The webhook must be able to complete an order even if step 3 never happens.
@@ -100,7 +102,7 @@ Flow:
 ## 8. Data models (Mongoose)
 
 - **User:** name, email (unique, lowercase), passwordHash, role, phone?, addresses[], createdAt.
-- **Product:** name, slug (unique), description, price (paise), compareAtPrice?, category (string), images[] (url + publicId), inStock (boolean), isActive, createdAt.
+- **Product:** name, slug (unique), description, price (whole rupees), compareAtPrice?, category (string), images[] (url + publicId), inStock (boolean), isActive, createdAt.
 - **Order:** user, items[] (snapshot), amount, currency, address (snapshot), status, razorpayOrderId, razorpayPaymentId?, paidAt?, webhookEventIds[] (for idempotency), createdAt.
 - **SupportMessage:** name, email, subject, message, user?, createdAt.
 - **ResetToken:** user, tokenHash, expiresAt, usedAt?.

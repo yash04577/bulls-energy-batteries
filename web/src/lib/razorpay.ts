@@ -10,6 +10,17 @@
 
 const SCRIPT_SRC = 'https://checkout.razorpay.com/v1/checkout.js'
 
+/**
+ * Rupees → paise, for Razorpay and for nothing else.
+ *
+ * Our money is whole rupees everywhere, but Checkout's `amount` is in the
+ * smallest currency unit, exactly like the server-side order API. Handing it
+ * `998` for a ₹998 order would put ₹9.98 in front of the customer. This is
+ * the frontend's half of that boundary; the API's half is the identical
+ * constant in `api/src/services/razorpay.ts`.
+ */
+export const PAISE_PER_RUPEE = 100
+
 /** What Checkout hands back on success; the server re-derives the signature. */
 export interface RazorpaySuccess {
   razorpay_order_id: string
@@ -28,6 +39,7 @@ export interface RazorpayFailure {
 export interface RazorpayOptions {
   key: string
   order_id: string
+  /** In **paise**, not rupees — Razorpay's unit, not ours. */
   amount: number
   currency: string
   name: string

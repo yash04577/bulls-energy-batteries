@@ -11,10 +11,18 @@ export const isoDateSchema = z.iso.datetime()
 /* ------------------------------------------------------------------ */
 
 /**
- * All money is an integer number of paise (CLAUDE.md section 5).
- * ₹499 === 49900. Never a float, never rupees.
+ * All money is a whole number of **rupees**. ₹499 is `499`.
+ *
+ * Integer, not decimal, and that is the whole point: money held as a float
+ * drifts (`0.1 + 0.2 !== 0.3`), so a large cart can total a paisa off and a
+ * comparison can disagree with itself. The cost of that safety is that the
+ * store cannot price anything at ₹499.50 — only whole rupees.
+ *
+ * Razorpay is the one exception and it is not ours to make: its API takes the
+ * amount in paise, so `createRazorpayOrder` multiplies by 100 at that
+ * boundary and nowhere else.
  */
-export const paiseSchema = z.number().int().nonnegative()
+export const rupeesSchema = z.number().int().nonnegative()
 
 /** Currency is INR only for the MVP. */
 export const CURRENCY = 'INR' as const
