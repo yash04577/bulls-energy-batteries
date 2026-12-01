@@ -1,14 +1,15 @@
 import type { MessageResponse, SupportMessageRequest } from '@store/shared'
-import { mockDelay } from './mock-utils'
+import { apiClient } from '@/lib/api-client'
 
 /**
- * Support contact form. Signature is final — Phase 3 swaps the body for an
- * `apiClient` call against route 19 in shared/API.md.
+ * Support contact form — route 19 in shared/API.md.
+ *
+ * Not anonymous: the route works signed out, but when a token is present the
+ * API links the message to that account.
  */
 export const supportService = {
-  /** POST /support — rate limited on the real API. */
-  async sendMessage(_body: SupportMessageRequest): Promise<MessageResponse> {
-    await mockDelay(500, 900)
-    return { message: 'Thanks for getting in touch. We usually reply within one working day.' }
+  /** POST /support — rate limited. */
+  async sendMessage(body: SupportMessageRequest): Promise<MessageResponse> {
+    return apiClient.post<MessageResponse>('/support', { body })
   },
 }

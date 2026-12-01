@@ -3,8 +3,13 @@
  * directly (CLAUDE.md section 5) — they go through these services, via
  * TanStack Query.
  *
- * In Phase 1 the bodies return mock data with a 300–600ms delay. In Phase 3
- * only the bodies change; every signature here is already final.
+ * Every body now calls the real API through `lib/api-client.ts`, which is the
+ * single `fetch` call site in the app. The mock plumbing these used to share
+ * is gone; `web/src/mocks` is kept on disk for future tests but nothing
+ * imports it, so it does not reach the bundle.
+ *
+ * `paymentService.simulateCheckout` is the one thing left that is not real —
+ * task 3.2 replaces it with the Razorpay Checkout modal.
  */
 export { authService } from './auth-service'
 export { productService } from './product-service'

@@ -3,6 +3,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2 } from 'lucide-react'
+import type { z } from 'zod'
 import { signupRequestSchema, type SignupRequest } from '@store/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,6 +21,14 @@ export const Route = createFileRoute('/(auth)/signup/')({
   component: SignupPage,
 })
 
+/**
+ * The form's *input* type, which differs from `SignupRequest`. `phone` is
+ * preprocessed so a blank field means "not given", so going in it is whatever
+ * the input holds and coming out it is a valid number or `undefined` — hence
+ * the separate input/output generics below.
+ */
+type SignupFormValues = z.input<typeof signupRequestSchema>
+
 function SignupPage() {
   const { signup } = useAuth()
   const navigate = useNavigate()
@@ -30,7 +39,7 @@ function SignupPage() {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<SignupRequest>({
+  } = useForm<SignupFormValues, unknown, SignupRequest>({
     resolver: zodResolver(signupRequestSchema),
     mode: 'onTouched',
   })

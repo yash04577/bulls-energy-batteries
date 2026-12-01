@@ -16,7 +16,7 @@ import { useToast } from '@/hooks/use-toast'
 import { errorMessage, isApiError } from '@/lib/api-error'
 import { formatPrice } from '@/lib/format'
 import { seo } from '@/lib/seo'
-import { orderService, paymentService, type MockCheckoutOutcome } from '@/services'
+import { authService, orderService, paymentService, type MockCheckoutOutcome } from '@/services'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/(consumer)/checkout/')({
@@ -43,7 +43,7 @@ const STAGE_LABEL: Record<Exclude<PayStage, 'idle'>, string> = {
 }
 
 function CheckoutPage() {
-  const { user } = useAuth()
+  const { user, setUser } = useAuth()
   const navigate = useNavigate()
   const { toast } = useToast()
   const { items, clear } = useCart()
@@ -67,10 +67,19 @@ function CheckoutPage() {
     setError(null)
     try {
       setStage('creating')
-      const handoff = await orderService.create(
-        { items: [...items], address, saveAddress },
-        user.id,
-      )
+      const handoff = await orderService.create({ items: [...items], address, saveAddress })
+
+      // `POST /orders` saves the address to the profile but answers with the
+      // order handoff, not the updated user — so refresh the cached user, or
+      // the profile page keeps showing the old address list until a reload.
+      if (saveAddress) {
+        void authService
+          .me()
+          .then(setUser)
+          .catch(() => {
+            // A stale address list is not worth failing a payment over.
+          })
+      }
 
       setStage('paying')
       const signature = await paymentService.simulateCheckout(handoff, outcome)

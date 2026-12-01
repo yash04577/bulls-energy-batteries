@@ -21,10 +21,16 @@ export const productQueries = {
       queryFn: () => productService.getBySlug(slug),
     }),
 
-  related: (slug: string, limit = 4) =>
+  /**
+   * `category` is only a hint, so it is deliberately **not** part of the key:
+   * it is derived from the slug, and both call sites already have the product
+   * loaded. Passing it saves re-fetching the product just to read its
+   * category; the loader and the component still share one cache entry.
+   */
+  related: (slug: string, limit = 4, category?: string) =>
     queryOptions({
       queryKey: ['products', 'related', slug, limit],
-      queryFn: () => productService.listRelated(slug, limit),
+      queryFn: () => productService.listRelated(slug, limit, category),
     }),
 
   featured: (limit = 8) =>

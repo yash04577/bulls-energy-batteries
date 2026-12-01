@@ -3,26 +3,25 @@ import type {
   VerifyPaymentRequest,
   VerifyPaymentResponse,
 } from '@store/shared'
+import { apiClient } from '@/lib/api-client'
 import { ApiError } from '@/lib/api-error'
-import { db } from './mock-db'
-import { mockDelay, nowIso } from './mock-utils'
 
 /**
- * Payments. `verify` matches route 17 in shared/API.md and its signature is
- * final.
+ * Payments. `verify` is route 17 in shared/API.md and is now the real call.
  *
- * `simulateCheckout` stands in for the Razorpay Checkout popup, which is only
- * integrated for real in Phase 3 (task 3.2). It is the one function here that
- * gets deleted rather than rewritten.
+ * `simulateCheckout` still stands in for the Razorpay Checkout popup — task
+ * 3.2 replaces it with the real `checkout.js` modal and deletes it. Until
+ * then the order it pays for is a real one, but the signature it returns is
+ * fake, so `verify` will answer `INVALID_SIGNATURE`.
  */
 
 export type MockCheckoutOutcome = 'success' | 'failure' | 'dismiss'
 
 export const paymentService = {
   /**
-   * Opens the payment popup. In Phase 1 it just waits 1.5s and reports the
-   * requested outcome, so the success, failure and dismiss paths are all
-   * clickable before Razorpay is wired in.
+   * Stand-in for the payment popup: waits 1.5s and reports the requested
+   * outcome, so the success, failure and dismiss paths stay clickable until
+   * Razorpay Checkout is wired in.
    */
   async simulateCheckout(
     handoff: CreateOrderResponse,
@@ -46,19 +45,6 @@ export const paymentService = {
 
   /** POST /payments/verify — marks the order paid once the signature checks out. */
   async verify(body: VerifyPaymentRequest): Promise<VerifyPaymentResponse> {
-    await mockDelay()
-
-    const order = db.orders.find((o) => o.razorpayOrderId === body.razorpay_order_id)
-    if (!order) throw new ApiError('NOT_FOUND', 'Order not found', 404)
-
-    // Idempotent, exactly like the real service function shared with the webhook.
-    if (order.status === 'pending') {
-      order.status = 'paid'
-      order.razorpayPaymentId = body.razorpay_payment_id
-      order.paidAt = nowIso()
-      order.updatedAt = nowIso()
-    }
-
-    return { orderId: order.id, status: order.status }
+    return apiClient.post<VerifyPaymentResponse>('/payments/verify', { body })
   },
 }

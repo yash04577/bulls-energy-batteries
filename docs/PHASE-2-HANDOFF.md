@@ -91,9 +91,10 @@ built from. **An admin can never set `paid` or `failed`** — only the payment
 flow does.
 
 ### Status codes
-`201` on signup, create-product, create-order and support. `200` everywhere
-else. The webhook answers `{"received": true}`, which is the one response in
-the API that is not in the `{ data }` envelope.
+`201` on signup, create-product, create-order, support **and
+`POST /admin/uploads`**. `200` everywhere else. The webhook answers
+`{"received": true}`, which is the one response in the API that is not in the
+`{ data }` envelope.
 
 ---
 
@@ -201,10 +202,13 @@ Nothing is known-broken. These are the loose ends, roughly in priority order.
 1. **`MONGODB_URI` has no database name**, so everything lives in a database
    literally called `test`. Add `/store` before the `?`. Worth doing before
    real data accumulates — it means a migration later.
-2. **Cloudinary upload has never run for real.** Every test mocks it. The
-   credentials are set and `POST /admin/uploads` returns `{ url, publicId }`,
-   but no actual file has reached Cloudinary. The admin product form in 3.1
-   depends on it. `api/requests/admin.http` request 24 closes this in one call.
+2. **Cloudinary upload has never run for real.** Still open after 3.1: the
+   admin product form now posts a real multipart request to
+   `POST /admin/uploads`, and the field name and response shape are pinned by
+   `api/src/test/web-contract.test.ts`, but Cloudinary itself is mocked there
+   too, so no actual file has yet reached the CDN. Closing it needs one real
+   upload — `api/requests/admin.http` request 24, or the admin product form
+   against a signed-in admin.
 3. **`NODE_ENV=production` on Render is unconfirmed.** Without it the error
    handler puts internal error messages into 500 responses.
 4. **Test data in the live database** — users matching `smoke-test-*`,

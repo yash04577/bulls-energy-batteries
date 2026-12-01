@@ -1,12 +1,12 @@
 import { z } from 'zod'
-import { emailSchema, nameSchema, passwordSchema, phoneSchema } from './common'
+import { emailSchema, nameSchema, optionalPhoneSchema, passwordSchema } from './common'
 import { userSchema } from './user'
 
 export const signupRequestSchema = z.object({
   name: nameSchema,
   email: emailSchema,
   password: passwordSchema,
-  phone: phoneSchema.optional(),
+  phone: optionalPhoneSchema,
 })
 
 export type SignupRequest = z.infer<typeof signupRequestSchema>

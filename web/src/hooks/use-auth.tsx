@@ -9,10 +9,12 @@ import {
   type ReactNode,
 } from 'react'
 import type { AuthResponse, LoginRequest, SignupRequest, User } from '@store/shared'
-import { authService, setMockCurrentUser, userIdFromMockToken } from '@/services/auth-service'
+import { authService } from '@/services/auth-service'
 import { setUnauthorizedHandler } from '@/lib/api-client'
 import {
   clearSession,
+  getReadySnapshot,
+  getServerReadySnapshot,
   getServerTokenSnapshot,
   getStoredToken,
   storeSession,
@@ -50,6 +52,8 @@ type Verification =
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const token = useSyncExternalStore(subscribeAuth, getStoredToken, getServerTokenSnapshot)
+  // False until the client has actually read localStorage — see auth-storage.
+  const ready = useSyncExternalStore(subscribeAuth, getReadySnapshot, getServerReadySnapshot)
   const [verification, setVerification] = useState<Verification | null>(null)
 
   // Verify whichever token is currently stored. Every setState here happens in
@@ -57,11 +61,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!token) return
     if (verification?.token === token) return
-
-    // Phase 1 only: rebuild the mock service's "current user" from the token.
-    // Phase 3 deletes this — the real API reads the JWT itself.
-    const mockUserId = userIdFromMockToken(token)
-    if (mockUserId) setMockCurrentUser(mockUserId)
 
     let cancelled = false
 
@@ -85,7 +84,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     clearSession()
-    setMockCurrentUser(null)
     setVerification(null)
   }, [])
 
@@ -120,13 +118,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const current = verification?.token === token ? verification : null
     const user = current?.outcome === 'valid' ? current.user : null
 
-    const status: AuthStatus = !token
-      ? 'anonymous'
-      : current === null
-        ? 'loading'
-        : current.outcome === 'valid'
-          ? 'authenticated'
-          : 'anonymous'
+    /*
+     * `!ready` is 'loading', not 'anonymous'. On the first client render the
+     * token snapshot is still the server's `null`, and calling that anonymous
+     * makes route guards bounce a signed-in user to /login before
+     * localStorage has been read.
+     */
+    const status: AuthStatus = !ready
+      ? 'loading'
+      : !token
+        ? 'anonymous'
+        : current === null
+          ? 'loading'
+          : current.outcome === 'valid'
+            ? 'authenticated'
+            : 'anonymous'
 
     return {
       status,
@@ -137,7 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       setUser,
     }
-  }, [token, verification, login, signup, logout, setUser])
+  }, [ready, token, verification, login, signup, logout, setUser])
 
   return <AuthContext value={value}>{children}</AuthContext>
 }

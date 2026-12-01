@@ -60,10 +60,11 @@ function OrdersPage() {
   const orders = useQuery({
     queryKey: ['orders', 'list', user?.id, search.status ?? 'all', page],
     queryFn: () =>
-      orderService.list(
-        { page, pageSize: PAGE_SIZE, ...(search.status ? { status: search.status } : {}) },
-        user!.id,
-      ),
+      orderService.list({
+        page,
+        pageSize: PAGE_SIZE,
+        ...(search.status ? { status: search.status } : {}),
+      }),
     enabled: Boolean(user),
   })
 

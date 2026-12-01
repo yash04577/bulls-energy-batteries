@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { addressInputSchema } from './address'
-import { nameSchema, phoneSchema } from './common'
+import { nameSchema, optionalPhoneSchema } from './common'
 import { userRoleSchema } from './user'
 
 /**
@@ -10,7 +10,7 @@ import { userRoleSchema } from './user'
  */
 export const updateProfileRequestSchema = z.object({
   name: nameSchema.optional(),
-  phone: phoneSchema.optional(),
+  phone: optionalPhoneSchema,
 })
 
 export type UpdateProfileRequest = z.infer<typeof updateProfileRequestSchema>

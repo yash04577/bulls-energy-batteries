@@ -59,7 +59,9 @@ export const Route = createFileRoute('/(consumer)/products/$slug/')({
     }
 
     // Related products are not awaited: the page is useful without them.
-    void context.queryClient.prefetchQuery(productQueries.related(params.slug, 4))
+    void context.queryClient.prefetchQuery(
+      productQueries.related(params.slug, 4, product.category),
+    )
 
     return { product }
   },
@@ -85,7 +87,7 @@ export const Route = createFileRoute('/(consumer)/products/$slug/')({
 
 function ProductDetailPage() {
   const { product } = Route.useLoaderData()
-  const related = useQuery(productQueries.related(product.slug, 4))
+  const related = useQuery(productQueries.related(product.slug, 4, product.category))
   const { add, quantityOf } = useCart()
   const { toast } = useToast()
 

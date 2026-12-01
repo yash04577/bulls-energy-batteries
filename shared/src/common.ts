@@ -46,6 +46,19 @@ export const phoneSchema = z
   .trim()
   .regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number')
 
+/**
+ * Phone where it is genuinely optional — on signup and on the profile form.
+ *
+ * A blank text input posts `''`, not `undefined`, and `''` fails the regex
+ * above. Without this, a field labelled "optional" rejects being left empty,
+ * which is exactly what it promises you can do. Same spirit as `emailSchema`:
+ * normalise first, then validate.
+ */
+export const optionalPhoneSchema = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  phoneSchema.optional(),
+)
+
 /** Indian PIN code. */
 export const pincodeSchema = z
   .string()

@@ -45,6 +45,25 @@ export function getServerTokenSnapshot(): string | null {
   return null
 }
 
+/*
+ * "Has this render been able to look at localStorage yet?"
+ *
+ * The token snapshot alone cannot answer that: `null` means both "signed out"
+ * and "we are still on the server's snapshot". Those have to be told apart,
+ * because a route guard that reads the second one as the first redirects a
+ * signed-in user to /login the moment they load a guarded page directly.
+ *
+ * Read through `useSyncExternalStore` with the same subscription, so React
+ * swaps false → true in the same pass that swaps in the real token.
+ */
+export function getReadySnapshot(): boolean {
+  return true
+}
+
+export function getServerReadySnapshot(): boolean {
+  return false
+}
+
 function safeGet(key: string): string | null {
   if (typeof window === 'undefined') return null
   try {

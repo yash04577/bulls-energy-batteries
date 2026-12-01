@@ -233,8 +233,9 @@ Nothing is known-broken. These are the open ends:
    reviews these before live activation.**
 2. **Mock writes reset on reload** — new products, orders, addresses and signups
    live in memory. The cart is the exception (localStorage).
-3. **Mock data is still in the production bundle.** Correct for Phase 1; task
-   5.5 removes it. The dev-only payment simulator _is_ already stripped.
+3. ~~**Mock data is still in the production bundle.**~~ Closed by task 3.1:
+   the services now call the API, nothing imports `web/src/mocks` any more, so
+   the fixtures are tree-shaken out. They are kept on disk for future tests.
 4. **360px rendering was audited in code, not in a browser.** Overflow sources
    were checked and the one real offender (`Pagination`) fixed, but a human has
    not looked at it on a device.

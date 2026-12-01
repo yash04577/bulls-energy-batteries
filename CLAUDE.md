@@ -156,7 +156,8 @@ VITE_SITE_URL=http://localhost:3000
 
 ## 12. Current phase
 
-> **Phase: 2 (backend) — not started** — update this line manually at the start of each day.
+> **Phase: 3 (connect + deploy) — in progress** — update this line manually at the start of each day.
 >
-> Phase 1 is complete. See `docs/PROGRESS.md` for the handoff: what was
-> built, the decisions behind it, and what the API has to match.
+> Phases 1 and 2 are complete. `docs/PROGRESS.md` is the Phase 1 handoff (the
+> web app) and `docs/PHASE-2-HANDOFF.md` is the Phase 2 handoff (the API):
+> what was built, the decisions behind it, and what Phase 3 has to match.

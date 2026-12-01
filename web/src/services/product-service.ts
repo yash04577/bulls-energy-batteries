@@ -1,95 +1,84 @@
 import type { ApiPaginated, Product, ProductListQuery } from '@store/shared'
-import { ApiError } from '@/lib/api-error'
-import { db, findProductBySlug } from './mock-db'
-import { matchesQuery, mockDelay, paginate } from './mock-utils'
+import { apiClient } from '@/lib/api-client'
 
 /**
- * Public catalogue reads. Signatures are final — Phase 3 swaps the bodies for
- * `apiClient` calls against routes 11–13 in shared/API.md.
+ * Public catalogue reads — routes 11–13 in shared/API.md.
+ *
+ * These are the only service calls that also run during SSR, so they go out
+ * anonymously: the routes need no token, and the server has none to send.
  */
 
-function sortProducts(rows: Product[], sort: ProductListQuery['sort']): Product[] {
-  const sorted = [...rows]
-  switch (sort) {
-    case 'price_asc':
-      return sorted.sort((a, b) => a.price - b.price)
-    case 'price_desc':
-      return sorted.sort((a, b) => b.price - a.price)
-    case 'name_asc':
-      return sorted.sort((a, b) => a.name.localeCompare(b.name))
-    case 'newest':
-    default:
-      return sorted.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  }
+async function getProductBySlug(slug: string): Promise<Product> {
+  return apiClient.get<Product>(`/products/${encodeURIComponent(slug)}`, { anonymous: true })
 }
 
 export const productService = {
   /** GET /products — only active products, with search, filters and pagination. */
   async list(query: ProductListQuery): Promise<ApiPaginated<Product>> {
-    await mockDelay()
-
-    const filtered = db.products.filter((product) => {
-      if (!product.isActive) return false
-      if (!matchesQuery(query.q, product.name, product.description, product.category)) return false
-      if (query.category && product.category !== query.category) return false
-      if (query.minPrice !== undefined && product.price < query.minPrice) return false
-      if (query.maxPrice !== undefined && product.price > query.maxPrice) return false
-      return true
+    return apiClient.get<ApiPaginated<Product>>('/products', {
+      query: {
+        q: query.q,
+        category: query.category,
+        minPrice: query.minPrice,
+        maxPrice: query.maxPrice,
+        sort: query.sort,
+        page: query.page,
+        pageSize: query.pageSize,
+      },
+      anonymous: true,
     })
-
-    return paginate(sortProducts(filtered, query.sort), query.page, query.pageSize)
   },
 
   /** GET /products/:slug — 404 for unknown or inactive products. */
-  async getBySlug(slug: string): Promise<Product> {
-    await mockDelay()
-    const product = findProductBySlug(slug)
-    if (!product || !product.isActive) {
-      throw new ApiError('NOT_FOUND', 'Product not found', 404)
-    }
-    return product
-  },
+  getBySlug: getProductBySlug,
 
   /** GET /categories — distinct categories across active products. */
   async listCategories(): Promise<string[]> {
-    await mockDelay(150, 300)
-    const categories = new Set(db.products.filter((p) => p.isActive).map((p) => p.category))
-    return [...categories].sort((a, b) => a.localeCompare(b))
+    return apiClient.get<string[]>('/categories', { anonymous: true })
   },
 
   /**
-   * Products in the same category, excluding the one being viewed.
-   * Served by `GET /products?category=…` in Phase 3 rather than its own route.
+   * Products in the same category, excluding the one being viewed. Served by
+   * `GET /products?category=…` rather than a route of its own.
+   *
+   * `category` is optional only so the signature stays backwards compatible:
+   * both call sites already have the product loaded and pass it, which saves
+   * re-fetching the product just to learn its category.
    */
-  async listRelated(slug: string, limit = 4): Promise<Product[]> {
-    await mockDelay()
-    const product = findProductBySlug(slug)
-    if (!product) return []
-    return db.products
-      .filter((p) => p.isActive && p.category === product.category && p.id !== product.id)
-      .slice(0, limit)
+  async listRelated(slug: string, limit = 4, category?: string): Promise<Product[]> {
+    const resolved = category ?? (await getProductBySlug(slug)).category
+
+    // One extra row, because the product being viewed is in its own category
+    // and gets filtered out below.
+    const { data } = await apiClient.get<ApiPaginated<Product>>('/products', {
+      query: { category: resolved, sort: 'newest', pageSize: limit + 1 },
+      anonymous: true,
+    })
+
+    return data.filter((product) => product.slug !== slug).slice(0, limit)
   },
 
   /**
    * Resolves cart lines. The cart stores only `{ productId, quantity }`, so
-   * the UI needs this to show names and prices. Phase 3 uses
-   * `GET /products?ids=…`; unknown ids are simply omitted, which is how a
-   * deleted product disappears from a cart.
+   * the UI needs this to show names and prices. `?ids=` returns the products
+   * in the order asked for and simply omits ids that no longer resolve, which
+   * is how a deleted or deactivated product drops out of a stale cart.
    */
   async listByIds(ids: string[]): Promise<Product[]> {
-    await mockDelay(200, 400)
     if (ids.length === 0) return []
-    // Phase 3: GET /products?ids=${ids.join(',')}
-    const wanted = new Set(ids)
-    return db.products.filter((p) => wanted.has(p.id))
+    const { data } = await apiClient.get<ApiPaginated<Product>>('/products', {
+      query: { ids: ids.join(',') },
+      anonymous: true,
+    })
+    return data
   },
 
   /** Landing page rail: the newest active products. */
   async listFeatured(limit = 8): Promise<Product[]> {
-    await mockDelay()
-    return sortProducts(
-      db.products.filter((p) => p.isActive),
-      'newest',
-    ).slice(0, limit)
+    const { data } = await apiClient.get<ApiPaginated<Product>>('/products', {
+      query: { sort: 'newest', pageSize: limit },
+      anonymous: true,
+    })
+    return data
   },
 }

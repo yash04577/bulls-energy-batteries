@@ -27,6 +27,32 @@ beforeEach(() => {
 })
 
 describe('POST /auth/signup', () => {
+  it('treats a blank phone as "not given", because the field is optional', async () => {
+    // A blank text input posts '', not undefined. The signup form labels
+    // phone optional, so '' has to mean absent rather than "invalid number".
+    const response = await request(app).post('/auth/signup').send({
+      name: 'Asha Rao',
+      email: 'blank-phone@example.com',
+      password: 'a-good-password',
+      phone: '',
+    })
+
+    expect(response.status).toBe(201)
+    expect(response.body.data.user.phone).toBeUndefined()
+  })
+
+  it('still rejects a phone number that is present but malformed', async () => {
+    const response = await request(app).post('/auth/signup').send({
+      name: 'Asha Rao',
+      email: 'bad-phone@example.com',
+      password: 'a-good-password',
+      phone: '123',
+    })
+
+    expect(response.status).toBe(400)
+    expect(response.body.error.code).toBe('VALIDATION_ERROR')
+  })
+
   it('creates an account and returns a usable token', async () => {
     const response = await request(app).post('/auth/signup').send({
       name: 'Asha Rao',

@@ -64,7 +64,7 @@ export function LoginForm({ fallbackRedirect, redirect, requireAdmin = false }: 
           type="email"
           autoComplete="email"
           autoFocus
-          placeholder={requireAdmin ? 'admin@test.com' : 'you@example.com'}
+          placeholder="you@example.com"
           {...register('email')}
         />
       </FormField>
@@ -82,11 +82,6 @@ export function LoginForm({ fallbackRedirect, redirect, requireAdmin = false }: 
         {isSubmitting ? <Loader2 className="size-4 animate-spin" /> : null}
         Sign in
       </Button>
-
-      <p className="text-muted-foreground text-xs">
-        Phase 1 mock: <code>user@test.com</code> and <code>admin@test.com</code> sign in with any
-        password of 1+ characters.
-      </p>
     </form>
   )
 }

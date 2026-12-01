@@ -106,7 +106,9 @@ function DetailsSection() {
     handleSubmit,
     formState: { errors, isSubmitting, isDirty },
     reset,
-  } = useForm<UpdateProfileRequest>({
+    // `phone` is preprocessed (a blank field means "not given"), so the
+    // form's input and output types differ — hence the three generics.
+  } = useForm<z.input<typeof updateProfileRequestSchema>, unknown, UpdateProfileRequest>({
     resolver: zodResolver(updateProfileRequestSchema),
     defaultValues: { name: user?.name ?? '', ...(user?.phone ? { phone: user.phone } : {}) },
     mode: 'onTouched',

@@ -33,7 +33,7 @@ function ConfirmationPage() {
 
   const order = useQuery({
     queryKey: ['orders', 'detail', id],
-    queryFn: () => orderService.getById(id, user!.id),
+    queryFn: () => orderService.getById(id),
     enabled: Boolean(user),
     retry: false,
   })

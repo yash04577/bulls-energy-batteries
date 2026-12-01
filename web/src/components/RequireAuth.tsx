@@ -28,6 +28,20 @@ export function RequireAuth({ children, role = 'user' }: RequireAuthProps) {
 
   useEffect(() => {
     if (status === 'loading' || !blocked) return
+
+    /*
+     * Bail once we are already on the login page.
+     *
+     * `href` has to be a dependency — it is what we send along as `redirect` —
+     * but the navigate below changes it, which re-runs this effect while the
+     * guarded page is still mounted. Without this check each pass wraps the
+     * previous login URL inside a new `?redirect=`, so the parameter grows
+     * exponentially and React eventually throws "Maximum update depth
+     * exceeded". There is also nothing useful to send someone back to once
+     * they are on /login.
+     */
+    if (href === loginPath || href.startsWith(`${loginPath}?`)) return
+
     // `redirect` lets the login page send the user back where they were headed.
     navigate({ to: loginPath, search: { redirect: href }, replace: true })
   }, [status, blocked, navigate, loginPath, href])
