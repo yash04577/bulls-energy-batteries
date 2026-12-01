@@ -34,4 +34,13 @@ export const orderService = {
   async getById(id: string): Promise<Order> {
     return apiClient.get<Order>(`/orders/${encodeURIComponent(id)}`)
   },
+
+  /**
+   * GET /orders/:id/payment — reopens Checkout for an order that was created
+   * but never paid, reusing its existing Razorpay order rather than placing a
+   * second one. Answers `409 ORDER_NOT_PAYABLE` once the order has moved on.
+   */
+  async getPaymentHandoff(id: string): Promise<CreateOrderResponse> {
+    return apiClient.get<CreateOrderResponse>(`/orders/${encodeURIComponent(id)}/payment`)
+  },
 }

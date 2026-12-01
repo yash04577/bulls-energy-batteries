@@ -1,4 +1,5 @@
 import type { HydratedDocument, Types } from 'mongoose'
+import type { OrderStatus } from '@store/shared'
 import { logger } from '../config/logger'
 import { OrderModel, type OrderDoc } from '../models/order'
 
@@ -20,7 +21,16 @@ import { OrderModel, type OrderDoc } from '../models/order'
  * a failed first attempt locked the order out, that successful retry would
  * take their money and leave the order unpaid.
  */
-const PAYABLE_FROM = ['pending', 'failed'] as const
+export const PAYABLE_FROM = ['pending', 'failed'] as const
+
+/**
+ * Whether Checkout can still be opened for an order. Exported so
+ * `GET /orders/:id/payment` and `markOrderPaid` cannot disagree about what
+ * "payable" means.
+ */
+export function isPayable(status: OrderStatus): boolean {
+  return (PAYABLE_FROM as readonly OrderStatus[]).includes(status)
+}
 
 export interface MarkOrderPaidOptions {
   orderId: Types.ObjectId | string

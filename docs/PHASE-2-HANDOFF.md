@@ -149,21 +149,23 @@ Polling matters: `/payments/verify` is the fast path, but the **webhook is the
 source of truth** and may be what actually completes the order. Clear the cart
 only once the order reads `paid`.
 
-### One thing Phase 3.2 has to decide
+### What Phase 3.2 decided about retrying
 
-If the customer dismisses Checkout, the order stays `pending` **and there is no
-way to reopen Checkout for it** — `POST /orders` would create a second order,
-leaving the first stranded forever.
+A dismissed Checkout leaves the order `pending`, and `POST /orders` would have
+created a second one and stranded the first. **Task 3.2 added the endpoint**,
+route **16a** `GET /orders/:id/payment` — see `shared/API.md`.
 
-Two options, and this is a genuine choice, not an oversight:
+It returns the same shape as route 14 and **reuses** the existing
+`razorpayOrderId`, so a retry lands on the Razorpay order the webhook already
+knows about and the amount stays the one computed from DB prices. "Payable"
+means `pending` or `failed`, shared with `markOrderPaid` through `isPayable()`
+so the two cannot drift; anything else is `409 ORDER_NOT_PAYABLE` — which is
+what finally produces that error code (it used to be declared and never
+returned).
 
-1. Create a new order on every attempt, and let the stale `pending` ones age
-   out. Simple; litters the admin order list.
-2. Add `GET /orders/:id/payment`, returning `{ razorpayOrderId, amount,
-   currency, keyId }` for the caller's own `pending` order. A few lines, and it
-   makes retry exact.
-
-I would add the endpoint. Whichever is chosen, say so in `shared/API.md`.
+Two places use it: the checkout page resumes the order it just created rather
+than placing another, and an order that is still `pending` offers a "Pay"
+button on its detail page, which is how an order survives a reload mid-payment.
 
 ---
 
@@ -223,8 +225,9 @@ Nothing is known-broken. These are the loose ends, roughly in priority order.
 7. `adminOrderListQuerySchema` defaults `pageSize` to 10 while admin products
    and users default to 20. No effect today — the UI always sends an explicit
    value — but it is a trap.
-8. `ORDER_NOT_PAYABLE` is in `API_ERROR_CODES` and never produced.
-   `/payments/verify` returns 200 with the current status instead.
+8. ~~`ORDER_NOT_PAYABLE` is in `API_ERROR_CODES` and never produced.~~ Closed
+   by task 3.2: route **16a** returns it for an order that can no longer be
+   paid for. `/payments/verify` still answers 200 with the current status.
 
 ---
 

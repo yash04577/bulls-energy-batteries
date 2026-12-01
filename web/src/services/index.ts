@@ -8,12 +8,12 @@
  * is gone; `web/src/mocks` is kept on disk for future tests but nothing
  * imports it, so it does not reach the bundle.
  *
- * `paymentService.simulateCheckout` is the one thing left that is not real —
- * task 3.2 replaces it with the Razorpay Checkout modal.
+ * Payments go through the real Razorpay Checkout modal; `lib/razorpay.ts`
+ * loads its script lazily, from the checkout flow only.
  */
 export { authService } from './auth-service'
 export { productService } from './product-service'
 export { orderService } from './order-service'
-export { paymentService, type MockCheckoutOutcome } from './payment-service'
+export { paymentService, type CheckoutPrefill } from './payment-service'
 export { adminService } from './admin-service'
 export { supportService } from './support-service'

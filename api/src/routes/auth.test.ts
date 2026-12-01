@@ -384,3 +384,15 @@ describe('POST /auth/change-password', () => {
     expect(response.status).toBe(401)
   })
 })
+
+describe('rate limiting', () => {
+  it('does not meter GET /auth/me, which runs on every page load', async () => {
+    const { token } = await createTestUser()
+
+    // Comfortably past the 30-per-15-minutes budget the credential routes get.
+    for (let i = 0; i < 40; i += 1) {
+      const response = await request(app).get('/auth/me').set('Authorization', bearer(token))
+      expect(response.status).toBe(200)
+    }
+  })
+})

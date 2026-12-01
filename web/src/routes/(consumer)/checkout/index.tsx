@@ -1,9 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { CreditCard, Loader2, Lock, ShoppingCart } from 'lucide-react'
 import type { Address, AddressInput } from '@store/shared'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { AddressForm } from '@/components/AddressForm'
 import { EmptyState } from '@/components/EmptyState'
@@ -14,9 +13,11 @@ import { useAuth } from '@/hooks/use-auth'
 import { useCart, useCartLines } from '@/hooks/use-cart'
 import { useToast } from '@/hooks/use-toast'
 import { errorMessage, isApiError } from '@/lib/api-error'
+import { CheckoutDismissedError } from '@/lib/razorpay'
+import { markOrderPlaced } from '@/lib/checkout-session'
 import { formatPrice } from '@/lib/format'
 import { seo } from '@/lib/seo'
-import { authService, orderService, paymentService, type MockCheckoutOutcome } from '@/services'
+import { authService, orderService, paymentService } from '@/services'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/(consumer)/checkout/')({
@@ -42,11 +43,23 @@ const STAGE_LABEL: Record<Exclude<PayStage, 'idle'>, string> = {
   verifying: 'Confirming payment…',
 }
 
+/** Razorpay wants a 10-digit contact; the address always has one. */
+function prefillFor(
+  user: { name: string; email: string; phone?: string | undefined } | null,
+  address: AddressInput,
+) {
+  return {
+    name: user?.name ?? address.fullName,
+    email: user?.email,
+    contact: user?.phone ?? address.phone,
+  }
+}
+
 function CheckoutPage() {
   const { user, setUser } = useAuth()
   const navigate = useNavigate()
   const { toast } = useToast()
-  const { items, clear } = useCart()
+  const { items } = useCart()
   const { lines, amount, unavailable, isLoading, isError } = useCartLines()
 
   const saved = user?.addresses ?? []
@@ -55,53 +68,101 @@ function CheckoutPage() {
   const [selectedId, setSelectedId] = useState<string | 'new'>(defaultAddress?.id ?? 'new')
   const [stage, setStage] = useState<PayStage>('idle')
   const [error, setError] = useState<string | null>(null)
-  // Phase 1 only: lets the failure and cancel paths be exercised without
-  // Razorpay. Replaced in Phase 3 by the real Checkout popup.
-  const [outcome, setOutcome] = useState<MockCheckoutOutcome>('success')
+
+  /*
+   * The order this page has already created. If the customer closes Checkout
+   * or their card is declined, the order is still there and still payable, so
+   * the next attempt reopens *that* one instead of placing a second.
+   */
+  const pendingOrderId = useRef<string | null>(null)
+
+  /*
+   * `stage` drives the UI, but reading it to decide whether a click is a
+   * duplicate is a render behind. This ref flips synchronously, so two fast
+   * clicks cannot both get as far as creating an order.
+   */
+  const inFlight = useRef(false)
 
   const busy = stage !== 'idle'
 
+  /**
+   * Returns the Razorpay handoff to pay with: the order this page already
+   * created if there is one, otherwise a brand new order.
+   *
+   * Resuming matters. A customer who closes Checkout leaves a `pending` order
+   * behind; creating another on their next click would charge the right
+   * amount but strand the first one forever.
+   */
+  async function handoffFor(address: AddressInput, saveAddress: boolean) {
+    const existing = pendingOrderId.current
+    if (existing) {
+      try {
+        return await orderService.getPaymentHandoff(existing)
+      } catch (caught) {
+        // The order moved on under us — paid by the webhook, or cancelled.
+        // Fall through and place a new one.
+        if (!isApiError(caught) || caught.code !== 'ORDER_NOT_PAYABLE') throw caught
+        pendingOrderId.current = null
+      }
+    }
+
+    const handoff = await orderService.create({ items: [...items], address, saveAddress })
+    pendingOrderId.current = handoff.orderId
+
+    // `POST /orders` saves the address to the profile but answers with the
+    // order handoff, not the updated user — so refresh the cached user, or
+    // the profile page keeps showing the old address list until a reload.
+    if (saveAddress) {
+      void authService
+        .me()
+        .then(setUser)
+        .catch(() => {
+          // A stale address list is not worth failing a payment over.
+        })
+    }
+
+    return handoff
+  }
+
   async function pay(address: AddressInput, saveAddress: boolean) {
-    if (busy || !user) return
+    if (inFlight.current || !user) return
+    inFlight.current = true
 
     setError(null)
     try {
       setStage('creating')
-      const handoff = await orderService.create({ items: [...items], address, saveAddress })
-
-      // `POST /orders` saves the address to the profile but answers with the
-      // order handoff, not the updated user — so refresh the cached user, or
-      // the profile page keeps showing the old address list until a reload.
-      if (saveAddress) {
-        void authService
-          .me()
-          .then(setUser)
-          .catch(() => {
-            // A stale address list is not worth failing a payment over.
-          })
-      }
+      const handoff = await handoffFor(address, saveAddress)
 
       setStage('paying')
-      const signature = await paymentService.simulateCheckout(handoff, outcome)
+      const signature = await paymentService.openCheckout(handoff, prefillFor(user, address))
+
+      /*
+       * From here the money has moved, so nothing below may throw its way back
+       * to "payment failed". The confirmation page owns the rest: it polls
+       * until the order leaves `pending` and clears the cart once it reads
+       * `paid`.
+       */
+      markOrderPlaced(handoff.orderId)
 
       setStage('verifying')
-      const result = await paymentService.verify(signature)
-
-      if (result.status !== 'paid') {
-        throw new Error('Your payment could not be confirmed.')
+      try {
+        await paymentService.verify(signature)
+      } catch {
+        // The fast path failed, which is survivable: the webhook is the
+        // source of truth and completes the order on its own. The
+        // confirmation page will wait for it.
       }
 
-      // Only clear once the order is actually paid, never before.
-      clear()
-      toast({ title: 'Payment successful', variant: 'success' })
       await navigate({
         to: '/orders/$id/confirmation',
-        params: { id: result.orderId },
+        params: { id: handoff.orderId },
         replace: true,
       })
     } catch (caught) {
-      // A dismissed popup is not a failure — the order is still payable.
-      const cancelled = isApiError(caught) && caught.code === 'ORDER_NOT_PAYABLE'
+      // Closing the modal is not a failure — the order is untouched and the
+      // next attempt picks it straight back up.
+      const cancelled = caught instanceof CheckoutDismissedError
+
       setError(
         cancelled
           ? 'Payment was cancelled. Your cart is untouched — you can try again.'
@@ -113,6 +174,7 @@ function CheckoutPage() {
         variant: cancelled ? 'default' : 'error',
       })
     } finally {
+      inFlight.current = false
       setStage('idle')
     }
   }
@@ -260,10 +322,6 @@ function CheckoutPage() {
             </p>
           ) : null}
 
-          {import.meta.env?.DEV ? (
-            <OutcomePicker value={outcome} onChange={setOutcome} disabled={busy} />
-          ) : null}
-
           <Button
             size="lg"
             className="mt-5 w-full"
@@ -335,40 +393,6 @@ function AddressOption({
         <span className="text-muted-foreground mt-0.5 block">{address.phone}</span>
       </span>
     </label>
-  )
-}
-
-/** Dev-only control so the failure and cancel branches are clickable. */
-function OutcomePicker({
-  value,
-  onChange,
-  disabled,
-}: {
-  value: MockCheckoutOutcome
-  onChange: (next: MockCheckoutOutcome) => void
-  disabled: boolean
-}) {
-  const options: MockCheckoutOutcome[] = ['success', 'failure', 'dismiss']
-
-  return (
-    <div className="border-muted mt-5 rounded-lg border border-dashed p-3">
-      <Label className="text-muted-foreground text-xs">Simulate payment (dev only)</Label>
-      <div className="mt-2 flex gap-1">
-        {options.map((option) => (
-          <Button
-            key={option}
-            type="button"
-            size="sm"
-            variant={value === option ? 'secondary' : 'ghost'}
-            className="h-7 flex-1 text-xs capitalize"
-            disabled={disabled}
-            onClick={() => onChange(option)}
-          >
-            {option}
-          </Button>
-        ))}
-      </div>
-    </div>
   )
 }
 

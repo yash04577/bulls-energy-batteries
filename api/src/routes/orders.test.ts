@@ -132,3 +132,106 @@ describe('GET /orders/:id', () => {
     expect(response.status).toBe(401)
   })
 })
+
+describe('GET /orders/:id/payment', () => {
+  it('reopens Checkout for a pending order, reusing the same Razorpay order', async () => {
+    const { user, token } = await createTestUser()
+    const order = await createTestOrder({
+      user: user._id,
+      status: 'pending',
+      razorpayOrderId: 'order_RETRY123',
+    })
+
+    const response = await request(app)
+      .get(`/orders/${order._id.toString()}/payment`)
+      .set('Authorization', bearer(token))
+
+    expect(response.status).toBe(200)
+    expect(response.body.data).toMatchObject({
+      orderId: order._id.toString(),
+      // The same Razorpay order, not a new one — the webhook already knows it.
+      razorpayOrderId: 'order_RETRY123',
+      amount: order.amount,
+      currency: 'INR',
+    })
+    expect(response.body.data.keyId).toBeTruthy()
+  })
+
+  it('is payable again after a declined attempt left the order failed', async () => {
+    const { user, token } = await createTestUser()
+    const order = await createTestOrder({
+      user: user._id,
+      status: 'failed',
+      razorpayOrderId: 'order_RETRY456',
+    })
+
+    const response = await request(app)
+      .get(`/orders/${order._id.toString()}/payment`)
+      .set('Authorization', bearer(token))
+
+    expect(response.status).toBe(200)
+  })
+
+  it('refuses an order that is already paid', async () => {
+    const { user, token } = await createTestUser()
+    const order = await createTestOrder({
+      user: user._id,
+      status: 'paid',
+      razorpayOrderId: 'order_DONE789',
+    })
+
+    const response = await request(app)
+      .get(`/orders/${order._id.toString()}/payment`)
+      .set('Authorization', bearer(token))
+
+    expect(response.status).toBe(409)
+    expect(response.body.error.code).toBe('ORDER_NOT_PAYABLE')
+  })
+
+  it('refuses an order whose Razorpay order was never created', async () => {
+    const { user, token } = await createTestUser()
+    const order = await createTestOrder({ user: user._id, status: 'pending' })
+
+    const response = await request(app)
+      .get(`/orders/${order._id.toString()}/payment`)
+      .set('Authorization', bearer(token))
+
+    expect(response.status).toBe(409)
+    expect(response.body.error.code).toBe('ORDER_NOT_PAYABLE')
+  })
+
+  it("is a 404 for someone else's order, so ids cannot be probed", async () => {
+    const { user } = await createTestUser()
+    const other = await createTestUser()
+    const order = await createTestOrder({
+      user: user._id,
+      status: 'pending',
+      razorpayOrderId: 'order_PRIVATE',
+    })
+
+    const response = await request(app)
+      .get(`/orders/${order._id.toString()}/payment`)
+      .set('Authorization', bearer(other.token))
+
+    expect(response.status).toBe(404)
+  })
+
+  it('is a 404 for an order that does not exist', async () => {
+    const { token } = await createTestUser()
+
+    const response = await request(app)
+      .get(`/orders/${missingId()}/payment`)
+      .set('Authorization', bearer(token))
+
+    expect(response.status).toBe(404)
+  })
+
+  it('requires a token', async () => {
+    const { user } = await createTestUser()
+    const order = await createTestOrder({ user: user._id, status: 'pending' })
+
+    const response = await request(app).get(`/orders/${order._id.toString()}/payment`)
+
+    expect(response.status).toBe(401)
+  })
+})

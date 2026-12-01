@@ -11,12 +11,14 @@ import {
 import type { AuthResponse, LoginRequest, SignupRequest, User } from '@store/shared'
 import { authService } from '@/services/auth-service'
 import { setUnauthorizedHandler } from '@/lib/api-client'
+import { isApiError } from '@/lib/api-error'
 import {
   clearSession,
   getReadySnapshot,
   getServerReadySnapshot,
   getServerTokenSnapshot,
   getStoredToken,
+  getStoredUser,
   storeSession,
   storeUser,
   subscribeAuth,
@@ -71,8 +73,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         storeUser(user)
         setVerification({ token, outcome: 'valid', user })
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (cancelled) return
+
+        /*
+         * Only a 401 means the token is actually no good. A 429, a 500 or a
+         * dropped connection means we could not ask — and signing someone
+         * out because the API was briefly busy loses their session for no
+         * reason. The cached user carries them through; the API re-checks
+         * every request anyway, so nothing is trusted that should not be.
+         */
+        if (!isApiError(error) || error.status !== 401) {
+          const cached = getStoredUser()
+          if (cached) {
+            setVerification({ token, outcome: 'valid', user: cached })
+            return
+          }
+        }
+
         setVerification({ token, outcome: 'invalid' })
         clearSession()
       })

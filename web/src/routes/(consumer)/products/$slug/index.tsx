@@ -58,11 +58,17 @@ export const Route = createFileRoute('/(consumer)/products/$slug/')({
       throw error
     }
 
-    // Related products are not awaited: the page is useful without them.
-    void context.queryClient.prefetchQuery(
-      productQueries.related(params.slug, 4, product.category),
-    )
-
+    /*
+     * Related products are deliberately *not* prefetched here.
+     *
+     * Fetching them without awaiting made SSR nondeterministic: against mocks
+     * the request never finished in time, but the real API sometimes resolves
+     * before the HTML is rendered and sometimes before only the cache is
+     * dehydrated. The two disagree and React reports a hydration mismatch on
+     * the related rail. Awaiting instead would be deterministic but doubles
+     * the page's server latency for a rail below the fold, so the component
+     * fetches it on the client.
+     */
     return { product }
   },
   head: ({ loaderData }) => {

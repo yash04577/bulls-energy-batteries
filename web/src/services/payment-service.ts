@@ -4,43 +4,84 @@ import type {
   VerifyPaymentResponse,
 } from '@store/shared'
 import { apiClient } from '@/lib/api-client'
-import { ApiError } from '@/lib/api-error'
+import {
+  CheckoutDismissedError,
+  CheckoutFailedError,
+  loadRazorpay,
+  type RazorpayFailure,
+  type RazorpaySuccess,
+} from '@/lib/razorpay'
 
 /**
- * Payments. `verify` is route 17 in shared/API.md and is now the real call.
+ * Payments — route 17 in shared/API.md, plus the Razorpay Checkout modal.
  *
- * `simulateCheckout` still stands in for the Razorpay Checkout popup — task
- * 3.2 replaces it with the real `checkout.js` modal and deletes it. Until
- * then the order it pays for is a real one, but the signature it returns is
- * fake, so `verify` will answer `INVALID_SIGNATURE`.
+ * `verify` is the fast path, not the authority: the webhook is the source of
+ * truth and may be what actually completes an order, so callers poll the
+ * order afterwards rather than trusting this alone.
  */
 
-export type MockCheckoutOutcome = 'success' | 'failure' | 'dismiss'
+export interface CheckoutPrefill {
+  name?: string | undefined
+  email?: string | undefined
+  contact?: string | undefined
+}
 
 export const paymentService = {
   /**
-   * Stand-in for the payment popup: waits 1.5s and reports the requested
-   * outcome, so the success, failure and dismiss paths stay clickable until
-   * Razorpay Checkout is wired in.
+   * Opens Razorpay Checkout and resolves with the three fields the server
+   * needs to verify the signature.
+   *
+   * Rejects with `CheckoutDismissedError` if the customer closed the modal —
+   * their order is untouched and still payable — or `CheckoutFailedError` if
+   * Razorpay declined the payment. Those two mean different things to a
+   * customer, so they are different errors.
    */
-  async simulateCheckout(
+  async openCheckout(
     handoff: CreateOrderResponse,
-    outcome: MockCheckoutOutcome = 'success',
-  ): Promise<VerifyPaymentRequest> {
-    await new Promise((resolve) => setTimeout(resolve, 1500))
+    prefill: CheckoutPrefill = {},
+  ): Promise<RazorpaySuccess> {
+    const Razorpay = await loadRazorpay()
 
-    if (outcome === 'dismiss') {
-      throw new ApiError('ORDER_NOT_PAYABLE', 'Payment was cancelled.', 400)
-    }
-    if (outcome === 'failure') {
-      throw new ApiError('PAYMENT_GATEWAY_ERROR', 'Your payment could not be completed.', 502)
-    }
+    return new Promise<RazorpaySuccess>((resolve, reject) => {
+      // `ondismiss` fires after a success or failure too, so once one of the
+      // other callbacks has settled the promise, dismissal is just the modal
+      // closing and must not overwrite the outcome.
+      let settled = false
+      const settle = (fn: () => void) => {
+        if (settled) return
+        settled = true
+        fn()
+      }
 
-    return {
-      razorpay_order_id: handoff.razorpayOrderId,
-      razorpay_payment_id: `pay_MOCK${handoff.orderId.slice(-10)}`,
-      razorpay_signature: `sig_MOCK${handoff.orderId.slice(-10)}`,
-    }
+      const checkout = new Razorpay({
+        key: handoff.keyId,
+        order_id: handoff.razorpayOrderId,
+        amount: handoff.amount,
+        currency: handoff.currency,
+        name: 'Bulls Energy',
+        description: `Order ${handoff.orderId}`,
+        ...(prefill.name || prefill.email || prefill.contact
+          ? {
+              prefill: {
+                ...(prefill.name ? { name: prefill.name } : {}),
+                ...(prefill.email ? { email: prefill.email } : {}),
+                ...(prefill.contact ? { contact: prefill.contact } : {}),
+              },
+            }
+          : {}),
+        notes: { orderId: handoff.orderId },
+        modal: {
+          ondismiss: () => settle(() => reject(new CheckoutDismissedError())),
+        },
+        handler: (response: RazorpaySuccess) => settle(() => resolve(response)),
+      })
+
+      checkout.on('payment.failed', (failure: RazorpayFailure) => {
+        settle(() => reject(new CheckoutFailedError(failure)))
+      })
+
+      checkout.open()
+    })
   },
 
   /** POST /payments/verify — marks the order paid once the signature checks out. */

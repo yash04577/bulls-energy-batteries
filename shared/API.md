@@ -124,6 +124,7 @@ Notes:
 | 14  | POST   | `/orders`     | user | `CreateOrderRequest`     | `CreateOrderResponse` | `400 OUT_OF_STOCK`, `400 PRODUCT_INACTIVE`, `404 NOT_FOUND`, `502 PAYMENT_GATEWAY_ERROR` |
 | 15  | GET    | `/orders`     | user | `OrderListQuery` (query) | Paginated `Order[]`   | –                                                                                        |
 | 16  | GET    | `/orders/:id` | user | –                        | `Order`               | `404 NOT_FOUND`                                                                          |
+| 16a | GET    | `/orders/:id/payment` | user | –              | `CreateOrderResponse` | `404 NOT_FOUND`, `409 ORDER_NOT_PAYABLE`                                                 |
 
 Notes:
 
@@ -136,6 +137,20 @@ Notes:
   `razorpayOrderId`.
 - **16** returns `404`, not `403`, when the order belongs to another user, so
   order ids cannot be probed.
+- **16a** reopens Checkout for an order that was created but never paid —
+  the customer closed the modal or their card was declined. It returns the
+  same shape as **14**, so the frontend feeds either into Checkout unchanged.
+  Without it there is no way back to a `pending` order: **14** would create a
+  second one and strand the first forever.
+  - It **reuses** the existing `razorpayOrderId` rather than creating another,
+    so a retry lands on the Razorpay order the webhook already knows about,
+    and the amount stays the one computed from DB prices at **14**.
+  - Payable means `pending` or `failed` — the same set `markOrderPaid` accepts,
+    shared via `isPayable()` so the two cannot drift. Anything else is
+    `409 ORDER_NOT_PAYABLE`, as is an order whose Razorpay order was never
+    created.
+  - Scoped to the signed-in user like **16**, so someone else's order is a
+    `404`.
 
 ## 5. Payments
 
@@ -243,5 +258,5 @@ connectivity check.
 
 ## Route count
 
-30 routes: 6 auth, 4 profile, 3 public products, 3 user orders, 2 payments,
+31 routes: 6 auth, 4 profile, 3 public products, 4 user orders, 2 payments,
 1 support, 6 admin products/uploads, 4 admin users/orders, 1 health.

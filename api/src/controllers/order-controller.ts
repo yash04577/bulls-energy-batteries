@@ -7,10 +7,11 @@ import { validBody, validParams, validQuery } from '../middleware/validate'
 import { OrderModel, toApiOrder, type OrderItemDoc } from '../models/order'
 import { ProductModel } from '../models/product'
 import { createRazorpayOrder } from '../services/razorpay'
+import { isPayable } from '../services/payment-service'
 import { AppError, notFound } from '../utils/app-error'
 import { paginated, skipFor } from '../utils/query'
 
-/** Routes 14–16: placing an order, and reading your own. */
+/** Routes 14–16a: placing an order, reading your own, and paying for it again. */
 
 /**
  * POST /orders
@@ -166,4 +167,59 @@ export async function getOrderById(req: Request, res: Response): Promise<void> {
 
   const body: ApiSuccess<Order> = { data: toApiOrder(order) }
   res.status(200).json(body)
+}
+
+
+/**
+ * GET /orders/:id/payment
+ *
+ * Everything needed to reopen Razorpay Checkout for an order that was created
+ * but never paid — the customer closed the modal, or their card was declined.
+ *
+ * Without this there is no way back to a `pending` order: `POST /orders` would
+ * create a second one and strand the first forever. It returns the same shape
+ * as **14** so the frontend can feed either into Checkout unchanged.
+ *
+ * The Razorpay order is reused rather than recreated, so a retry lands on the
+ * same `razorpayOrderId` the webhook already knows about, and the amount is
+ * the one computed from database prices when the order was placed.
+ */
+export async function getOrderPayment(req: Request, res: Response): Promise<void> {
+  const { id } = validParams<{ id: string }>(req)
+  const user = currentUser(req)
+
+  // Scoped to the signed-in user, like **16**, so someone else's order is a
+  // 404 and ids cannot be probed.
+  const order = await OrderModel.findOne({ _id: id, user: user._id })
+  if (!order) throw notFound('That order does not exist.')
+
+  if (!isPayable(order.status)) {
+    throw new AppError(
+      409,
+      'ORDER_NOT_PAYABLE',
+      `This order is already ${order.status} and cannot be paid for again.`,
+    )
+  }
+
+  if (!order.razorpayOrderId) {
+    // Order creation got as far as saving but the Razorpay call failed, so
+    // there is nothing for Checkout to open. Placing a new order is the only
+    // way forward.
+    throw new AppError(
+      409,
+      'ORDER_NOT_PAYABLE',
+      'This order has no payment attached. Please place it again.',
+    )
+  }
+
+  const response: ApiSuccess<CreateOrderResponse> = {
+    data: {
+      orderId: order._id.toString(),
+      razorpayOrderId: order.razorpayOrderId,
+      amount: order.amount,
+      currency: CURRENCY,
+      keyId: env.RAZORPAY_KEY_ID,
+    },
+  }
+  res.status(200).json(response)
 }
