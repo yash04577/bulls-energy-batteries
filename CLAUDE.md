@@ -158,12 +158,18 @@ VITE_SITE_URL=http://localhost:3000
 
 ## 12. Current phase
 
-> **Phase: 3 (connect + deploy) — tasks 3.1–3.3 done, 3.4 half done** — update
-> this line manually at the start of each day.
+> **Phase 3 complete (dev-only scope).** — update this line manually at the
+> start of each day.
 >
-> Dev is deployed and verified at <https://dev.bullsenergylithium.com>;
-> production does not exist yet. `docs/PHASE-3-HANDOFF.md` is the handoff and
-> lists what is left. `docs/deploy.md` is the deployment checklist.
+> Dev is deployed and verified at <https://dev.bullsenergylithium.com>.
+> Production deployment is **deliberately deferred**, not treated as
+> unfinished Phase 3 work — likely to be folded into Phase 5 go-live instead
+> of done as a separate step. `docs/PHASE-3-HANDOFF.md` is the handoff and
+> lists what's deferred and open. `docs/deploy.md` is the deployment checklist
+> for whenever production happens.
+>
+> Next up: **Phase 4** (fixes and failure cases, `PROMPTS.md` DAY 4) — not
+> started. Testing runs against dev (see `docs/PHASE-3-HANDOFF.md` §5).
 >
 > Earlier handoffs still describe their own layers: `docs/PROGRESS.md` for the
 > web app's structure, `docs/PHASE-2-HANDOFF.md` for the API.

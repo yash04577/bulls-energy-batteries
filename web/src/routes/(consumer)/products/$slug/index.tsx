@@ -152,7 +152,7 @@ function ProductDetailPage() {
 
           <div className="mt-5">
             {product.inStock ? (
-              <p className="text-primary flex items-center gap-1.5 text-sm font-medium">
+              <p className="text-success flex items-center gap-1.5 text-sm font-medium">
                 <Check className="size-4" />
                 In stock
               </p>
@@ -200,7 +200,7 @@ function ProductDetailPage() {
           <h2 id="related-heading" className="text-xl font-semibold tracking-tight">
             More in {product.category}
           </h2>
-          <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
             {related.data.map((item) => (
               <ProductCard key={item.id} product={item} />
             ))}

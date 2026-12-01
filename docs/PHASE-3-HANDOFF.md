@@ -5,15 +5,18 @@ Read `CLAUDE.md` first. The earlier handoffs still hold for their own layers:
 the API. This file covers Phase 3: wiring the two together, taking real
 payments, and getting both onto a custom domain.
 
-**Status:** tasks 3.1–3.3 complete. Task 3.4 (deploy) is **half done — dev is
-live, production does not exist yet.**
+**Status:** Phase 3 is **complete, dev-only scope.** Tasks 3.1–3.3 are done.
+Task 3.4 delivered the dev environment; the production deploy is **deliberately
+deferred** — the owner chose to carry it forward (likely alongside Phase 5
+go-live) rather than block Phase 4 on it. `docs/deploy.md` §1 is still the
+checklist for whenever it happens.
 
 | | URL | State |
 | --- | --- | --- |
 | Dev web | <https://dev.bullsenergylithium.com> | **live** — SSR, SEO and JSON-LD all verified |
 | Dev API | <https://api-dev.bullsenergylithium.com> | **live** — but see open issue 1 |
-| Prod web | `bullsenergylithium.com` | not created |
-| Prod API | `api.bullsenergylithium.com` | not created |
+| Prod web | `bullsenergylithium.com` | not created, deferred |
+| Prod API | `api.bullsenergylithium.com` | not created, deferred |
 
 `pnpm typecheck`, `pnpm lint`, `pnpm build` and **188 tests** pass.
 
@@ -165,9 +168,12 @@ Worth knowing, because each was invisible until something specific was tried:
    the real Atlas password and `JWT_SECRET` and was pushed in `d738bfd`. The
    file is sanitised now, but history is not — and rotation has not been
    confirmed. Section 0 of `docs/deploy.md` has the steps.
-3. **Production does not exist.** No apex Worker, no `api.` service, no `store`
-   database wiring, no production Razorpay webhook. `docs/deploy.md` §1 is the
-   order; dev is proof the path works.
+3. **Production does not exist — deferred, not blocking.** No apex Worker, no
+   `api.` service, no `store` database wiring, no production Razorpay webhook.
+   This is a deliberate choice to carry the production deploy forward (likely
+   folded into Phase 5 go-live) rather than treat it as unfinished Phase 3
+   work. `docs/deploy.md` §1 is the order whenever it happens; dev is proof the
+   path works.
 4. **No Razorpay webhook points at the dev API yet.** Until one does, dev
    orders only complete via `/payments/verify`, so the "customer closes the tab"
    path is untested in a deployed environment. Each environment needs its own
@@ -200,10 +206,9 @@ tests. Two things to settle first:
   placing orders, uploading images and exercising the admin panel on a deployed
   site. Doing that against the production database makes the test data
   indistinguishable from real data.
-- **Decide whether to test on dev or production.** Testing on dev is the reason
-  it exists, but production has a paid API with no cold start, and `PROMPTS.md`
-  task 4.1 assumes the real site. Dev plus a short production smoke test is
-  probably the right split.
+- **Test on dev — decided.** Production doesn't exist yet (deferred, see open
+  issue 3), so Phase 4's manual testing pass runs entirely against
+  `dev.bullsenergylithium.com`. Re-run a smoke test once production is deployed.
 
 Keep the bug list in `BUGS.md` as task 4.1 asks: what you did, what you
 expected, what happened.

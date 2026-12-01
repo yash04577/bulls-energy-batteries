@@ -19,20 +19,22 @@ export function AuthShell({
   children: ReactNode
 }) {
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-12">
+    <div className="bg-muted/40 flex min-h-dvh flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
         <div className="flex justify-center">
-          <Logo />
+          <Logo size="lg" />
         </div>
 
-        <div className="mt-8 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          {description ? (
-            <div className="text-muted-foreground mt-1 text-sm">{description}</div>
-          ) : null}
-        </div>
+        <div className="bg-card mt-8 rounded-2xl border p-6 shadow-sm sm:p-8">
+          <div className="text-center">
+            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+            {description ? (
+              <div className="text-muted-foreground mt-1 text-sm">{description}</div>
+            ) : null}
+          </div>
 
-        <div className="mt-6">{children}</div>
+          <div className="mt-6">{children}</div>
+        </div>
       </div>
     </div>
   )

@@ -91,9 +91,11 @@ function LandingPage() {
                     key={category}
                     to="/products"
                     search={{ category }}
-                    className="group hover:border-primary focus-visible:ring-ring flex h-28 flex-col justify-between rounded-xl border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                    className="group hover:border-primary/40 focus-visible:ring-ring bg-card flex h-28 flex-col justify-between rounded-xl border p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:outline-none"
                   >
-                    <Icon className="text-primary size-5" />
+                    <span className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                      <Icon className="size-4.5" />
+                    </span>
                     <span className="group-hover:text-primary text-sm font-medium transition-colors">
                       {category}
                     </span>
@@ -123,7 +125,7 @@ function LandingPage() {
         ) : featured.data.length === 0 ? (
           <EmptyState title="No products yet" description="Check back shortly." />
         ) : (
-          <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
             {featured.data.map((product, i) => (
               <ProductCard key={product.id} product={product} priority={i < 4} />
             ))}
@@ -133,31 +135,50 @@ function LandingPage() {
 
       <section className="grid gap-4 sm:grid-cols-3">
         {TRUST_POINTS.map(({ icon: Icon, title, body }) => (
-          <div key={title} className="flex items-start gap-3 rounded-xl border p-5">
-            <Icon className="text-primary mt-0.5 size-5 shrink-0" />
+          <div
+            key={title}
+            className="bg-card flex items-start gap-4 rounded-xl border p-5 shadow-xs transition-shadow hover:shadow-md"
+          >
+            <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-full">
+              <Icon className="size-5" />
+            </span>
             <div>
-              <h3 className="text-sm font-medium">{title}</h3>
+              <h3 className="text-sm font-semibold">{title}</h3>
               <p className="text-muted-foreground mt-1 text-sm">{body}</p>
             </div>
           </div>
         ))}
       </section>
 
-      <NewsletterCta />
+      {/* <NewsletterCta /> */}
     </div>
   )
 }
 
 function Hero() {
   return (
-    <section className="bg-muted/40 relative overflow-hidden rounded-2xl border px-6 py-16 text-center sm:px-12 sm:py-24">
-      <p className="text-primary text-sm font-medium tracking-wide uppercase">
+    <section className="bg-brand-ink text-brand-ink-foreground relative isolate overflow-hidden rounded-2xl px-6 py-16 text-center sm:px-12 sm:py-24">
+      {/* Brand glow behind the headline — decorative, never read out. */}
+      <div
+        aria-hidden="true"
+        className="bg-primary/25 pointer-events-none absolute -top-24 left-1/2 -z-10 size-[32rem] -translate-x-1/2 rounded-full blur-3xl"
+      />
+
+      <img
+        src="/logo.png"
+        alt=""
+        width={96}
+        height={96}
+        className="ring-brand-gold/40 mx-auto mb-6 size-20 rounded-full object-cover shadow-lg ring-2 sm:size-24"
+      />
+
+      <p className="text-brand-gold text-sm font-semibold tracking-[0.18em] uppercase">
         Lithium cells &amp; pack parts
       </p>
-      <h1 className="mx-auto mt-3 max-w-2xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+      <h1 className="mx-auto mt-4 max-w-2xl text-4xl font-bold tracking-tight text-balance sm:text-5xl">
         Power your build with cells you can trust
       </h1>
-      <p className="text-muted-foreground mx-auto mt-4 max-w-xl text-base text-pretty sm:text-lg">
+      <p className="text-brand-ink-foreground/75 mx-auto mt-4 max-w-xl text-base text-pretty sm:text-lg">
         18650s, 21700s, LiFePO4 banks, BMS boards and the chargers that match them — all in one
         place.
       </p>
@@ -168,7 +189,12 @@ function Hero() {
             <ArrowRight className="size-4" />
           </Link>
         </Button>
-        <Button asChild size="lg" variant="outline">
+        <Button
+          asChild
+          size="lg"
+          variant="outline"
+          className="border-brand-ink-foreground/25 hover:border-brand-ink-foreground/40 bg-transparent text-current hover:bg-white/10 hover:text-current"
+        >
           <Link to="/support">Talk to us</Link>
         </Button>
       </div>

@@ -74,7 +74,7 @@ export function FormError({ children }: { children: ReactNode }) {
 export function FormSuccess({ children }: { children: ReactNode }) {
   if (!children) return null
   return (
-    <p role="status" className="bg-primary/10 text-primary rounded-lg px-3 py-2 text-sm">
+    <p role="status" className="bg-success/10 text-success rounded-lg px-3 py-2 text-sm">
       {children}
     </p>
   )

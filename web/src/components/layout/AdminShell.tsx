@@ -23,8 +23,8 @@ function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
           to={to}
           activeOptions={{ exact }}
           onClick={onNavigate}
-          className="text-muted-foreground hover:bg-muted hover:text-foreground flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
-          activeProps={{ className: 'bg-muted text-foreground' }}
+          className="text-muted-foreground hover:bg-muted hover:text-foreground flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors"
+          activeProps={{ className: 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary' }}
         >
           <Icon className="size-4" />
           {label}
@@ -82,7 +82,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </SheetContent>
           </Sheet>
 
-          <p className="text-sm font-medium">Admin</p>
+          <p className="text-sm font-semibold">Admin panel</p>
 
           <div className="ml-auto flex items-center gap-3">
             {user ? (
