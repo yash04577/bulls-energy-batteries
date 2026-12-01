@@ -14,10 +14,49 @@
   // to every upload. Off keeps deploys small; stack traces in the dashboard are
   // minified as a result. Flip it back on if you need to debug a prod error.
   "upload_source_maps": false,
+
+  // Local `vite dev` / `vite preview` only. Each deployed environment below
+  // sets its own. Everything VITE_* is inlined at build time instead, from
+  // .env.<mode> — see .env.example.
   "vars": {
-    // Runtime (SSR) only. Override per environment in the Cloudflare
-    // dashboard or with `wrangler deploy --var`. Everything VITE_* is inlined
-    // at build time instead — see .env.example.
     "API_URL_INTERNAL": "http://localhost:4000",
+  },
+
+  /*
+   * Two deployed environments, each its own Worker and its own custom domain.
+   *
+   * `custom_domain: true` makes Cloudflare create and manage the DNS record,
+   * which only works if bullsenergylithium.com is a zone in this Cloudflare
+   * account. It is not a vanity setting: a Worker cannot serve an apex domain
+   * any other way.
+   *
+   * Deploy with `pnpm deploy:prod` / `pnpm deploy:dev` — those build with the
+   * matching .env file first. `wrangler deploy --env <name>` on its own would
+   * ship whatever build happens to be sitting in dist/, which is how a dev
+   * bundle ends up on the production domain.
+   */
+  "env": {
+    "production": {
+      "name": "store-web",
+      "routes": [
+        { "pattern": "bullsenergylithium.com", "custom_domain": true },
+        { "pattern": "www.bullsenergylithium.com", "custom_domain": true },
+      ],
+      "vars": {
+        "API_URL_INTERNAL": "https://api.bullsenergylithium.com",
+      },
+      "observability": { "enabled": true },
+      "upload_source_maps": false,
+    },
+
+    "dev": {
+      "name": "store-web-dev",
+      "routes": [{ "pattern": "dev.bullsenergylithium.com", "custom_domain": true }],
+      "vars": {
+        "API_URL_INTERNAL": "https://api-dev.bullsenergylithium.com",
+      },
+      "observability": { "enabled": true },
+      "upload_source_maps": false,
+    },
   },
 }

@@ -1,15 +1,20 @@
 # Render blueprint for the API (https://render.com/docs/blueprint-spec).
 #
-# The web app is NOT here: it deploys to Cloudflare Workers (docs/DEPLOY-WEB.md).
-# MongoDB is Atlas, not a Render database.
+# Two services from the same repo and the same branch, separated only by their
+# environment variables: production on a paid plan, dev on the free one.
 #
-# Committing this is what keeps the dashboard settings reproducible — every
-# value below is otherwise a field someone has to retype correctly.
+# The web app is NOT here: it deploys to Cloudflare Workers, two environments,
+# see web/wrangler.jsonc and docs/DEPLOY-WEB.md. MongoDB is Atlas.
+#
+# Only one free web service is viable: the free tier grants 750 instance-hours
+# a month and a service running continuously uses ~744, so a *second* free
+# service would exhaust the grant and suspend both. That is why prod is paid.
 services:
+  # ---------------------------------------------------------------- production
   - type: web
     name: bulls-energy-api
     runtime: node
-    plan: free
+    plan: starter # paid: no sleeping, so no cold start on the first webhook
     region: singapore # closest to the Atlas cluster and to customers in India
 
     # Root directory is deliberately the repo root, NOT api/. pnpm needs the
@@ -18,27 +23,31 @@ services:
     rootDir: .
     buildCommand: pnpm install --frozen-lockfile && pnpm --filter @store/api build
     startCommand: node api/dist/server.js
-
     healthCheckPath: /health
+
+    # api.bullsenergylithium.com — add it here and in DNS (docs/deploy.md §4).
+    domains:
+      - api.bullsenergylithium.com
 
     envVars:
       - key: NODE_ENV
         value: production
+      # pnpm 11 needs Node >= 22.13 (it requires node:sqlite). Pinning 20 here
+      # fails the build before it starts installing anything.
       - key: NODE_VERSION
-        value: 20
+        value: 22
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      # The browser origins allowed to call this API. Production only — the dev
+      # site has its own API, so there is no reason to let it in here.
+      - key: WEB_ORIGIN
+        value: https://bullsenergylithium.com,https://www.bullsenergylithium.com
 
       # PORT is injected by Render; server.ts reads process.env.PORT.
-
-      # --- set these in the dashboard, never here ---
-      # Secrets use sync:false so Render prompts for them on first deploy and
-      # keeps them out of the repository.
-      - key: MONGODB_URI
+      # sync:false means Render prompts for the value and it never enters the repo.
+      - key: MONGODB_URI # point at the `store` database
         sync: false
       - key: JWT_SECRET
-        sync: false
-      - key: WEB_ORIGIN
-        sync: false
-      - key: WEB_ORIGIN_PREVIEW_SUFFIX
         sync: false
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
@@ -63,5 +72,54 @@ services:
       - key: ADMIN_SEED_PASSWORD
         sync: false
 
+  # ----------------------------------------------------------------------- dev
+  - type: web
+    name: bulls-energy-api-dev
+    runtime: node
+    plan: free # sleeps after 15 min idle and takes ~1 min to wake. Fine for dev.
+    region: singapore
+
+    rootDir: .
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @store/api build
+    startCommand: node api/dist/server.js
+    healthCheckPath: /health
+
+    domains:
+      - api-dev.bullsenergylithium.com
+
+    envVars:
+      - key: NODE_ENV
+        value: production # the *deployment* is production-shaped; only the data differs
+      # pnpm 11 needs Node >= 22.13 (it requires node:sqlite). Pinning 20 here
+      # fails the build before it starts installing anything.
+      - key: NODE_VERSION
+        value: 22
       - key: JWT_EXPIRES_IN
         value: 7d
+      - key: WEB_ORIGIN
+        value: https://dev.bullsenergylithium.com
+
+      - key: MONGODB_URI # MUST point at a different database, e.g. `store-dev`
+        sync: false
+      - key: JWT_SECRET # a different secret, so a dev token is useless in prod
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET # its own webhook, its own secret
+        sync: false
+      - key: ADMIN_SEED_EMAIL
+        sync: false
+      - key: ADMIN_SEED_PASSWORD
+        sync: false

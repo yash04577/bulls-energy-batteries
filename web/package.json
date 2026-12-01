@@ -5,12 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build",
+    "build": "vite build --mode local",
     "preview": "vite preview",
-    "deploy": "pnpm run build && wrangler deploy",
     "cf-typegen": "wrangler types",
     "routes:generate": "tsr generate",
-    "typecheck": "tsr generate && tsc --noEmit"
+    "typecheck": "tsr generate && tsc --noEmit",
+    "build:prod": "CLOUDFLARE_ENV=production vite build --mode production",
+    "build:dev": "CLOUDFLARE_ENV=dev vite build --mode dev",
+    "deploy:prod": "pnpm run build:prod && CLOUDFLARE_ENV=production wrangler deploy --env production",
+    "deploy:dev": "pnpm run build:dev && CLOUDFLARE_ENV=dev wrangler deploy --env dev"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",

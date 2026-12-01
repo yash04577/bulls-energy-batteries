@@ -32,7 +32,7 @@ Login, Product CRUD (with image upload), User listing, Order listing (with statu
 ## 3. Tech stack
 
 - **Frontend:** TanStack Start (React, TypeScript, SSR), TanStack Router, TanStack Query, Tailwind CSS, shadcn/ui (or Radix) components, react-hook-form + Zod.
-- **Backend:** Node 20+, Express, TypeScript, Mongoose, Zod, bcrypt, jsonwebtoken, helmet, cors, express-rate-limit, pino logger, multer (memory storage) → Cloudinary, Resend (email), Razorpay SDK.
+- **Backend:** Node 22+ (pnpm 11 requires ≥22.13), Express, TypeScript, Mongoose, Zod, bcrypt, jsonwebtoken, helmet, cors, express-rate-limit, pino logger, multer (memory storage) → Cloudinary, Resend (email), Razorpay SDK.
 - **DB:** MongoDB Atlas.
 - **Tests:** Vitest + supertest + mongodb-memory-server for the API.
 - **Deploy:** API on **Render**, web on **Cloudflare Workers**, DB on **MongoDB Atlas**. (Phase 1 chose Cloudflare over the Vercel this originally said; `PROMPTS.md` still assumes Vercel in places. `docs/deploy.md` is the checklist, `docs/DEPLOY-WEB.md` the Cloudflare detail.)
@@ -158,8 +158,12 @@ VITE_SITE_URL=http://localhost:3000
 
 ## 12. Current phase
 
-> **Phase: 3 (connect + deploy) — in progress** — update this line manually at the start of each day.
+> **Phase: 3 (connect + deploy) — tasks 3.1–3.3 done, 3.4 half done** — update
+> this line manually at the start of each day.
 >
-> Phases 1 and 2 are complete. `docs/PROGRESS.md` is the Phase 1 handoff (the
-> web app) and `docs/PHASE-2-HANDOFF.md` is the Phase 2 handoff (the API):
-> what was built, the decisions behind it, and what Phase 3 has to match.
+> Dev is deployed and verified at <https://dev.bullsenergylithium.com>;
+> production does not exist yet. `docs/PHASE-3-HANDOFF.md` is the handoff and
+> lists what is left. `docs/deploy.md` is the deployment checklist.
+>
+> Earlier handoffs still describe their own layers: `docs/PROGRESS.md` for the
+> web app's structure, `docs/PHASE-2-HANDOFF.md` for the API.

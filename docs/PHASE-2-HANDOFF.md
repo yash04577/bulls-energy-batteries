@@ -5,6 +5,9 @@ handoff and still describes the **web** app, which Phase 3 is about to rewire.
 This file covers the **API**: what it does, the decisions behind it, and what
 the frontend has to match.
 
+> **Phase 3 is done bar production deploy.** See `docs/PHASE-3-HANDOFF.md`.
+> Note money is now **whole rupees**, not the paise this file describes.
+
 **Status:** Phase 2 complete. All 30 routes in `shared/API.md` are implemented
 and tested. `pnpm typecheck`, `pnpm lint`, `pnpm build` and 168 tests pass.
 The API is deployed and a real test-mode payment has been taken through it end

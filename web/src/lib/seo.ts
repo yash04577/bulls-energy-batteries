@@ -11,9 +11,25 @@ export function siteUrl(): string {
   return import.meta.env?.VITE_SITE_URL ?? 'http://localhost:3000'
 }
 
-/** Absolute URL for a path, which Open Graph and canonicals both require. */
+/**
+ * Absolute URL for a path, which Open Graph and canonicals both require.
+ *
+ * Never throws. `VITE_SITE_URL` is set by hand in a hosting dashboard or a
+ * `.env` file, so it can easily arrive malformed — an unreplaced
+ * `<placeholder>` is the classic one. `new URL()` would throw on that, and
+ * because this is called from a route's `head()`, the throw takes down the
+ * *entire* head: title, description and OG tags all silently revert to the
+ * site defaults on every page. Returning the bare path instead degrades one
+ * tag rather than all of them, and the warning says which variable to fix.
+ */
 export function absoluteUrl(path: string): string {
-  return new URL(path.replace(/^\//, ''), siteUrl().replace(/\/?$/, '/')).toString()
+  const base = siteUrl().replace(/\/?$/, '/')
+  try {
+    return new URL(path.replace(/^\//, ''), base).toString()
+  } catch {
+    console.warn(`VITE_SITE_URL is not a valid URL (${base}) — canonical and og:url will be relative.`)
+    return path.startsWith('/') ? path : `/${path}`
+  }
 }
 
 export interface SeoOptions {

@@ -15,12 +15,18 @@ client bundle is served from Workers Static Assets. Follows
 ## Commands (run from `web/`)
 
 ```
-pnpm dev        # vite dev, SSR in workerd
-pnpm build      # → dist/client (assets) + dist/server (Worker)
-pnpm preview    # serve the built Worker locally
-pnpm deploy     # build + wrangler deploy
-pnpm cf-typegen # regenerate worker-configuration.d.ts after editing wrangler.jsonc
+pnpm dev          # vite dev, SSR in workerd
+pnpm build        # local build (mode `local`, uses .env) → dist/client + dist/server
+pnpm preview      # serve the built Worker locally
+pnpm deploy:dev   # build with .env.dev        → store-web-dev → dev.bullsenergylithium.com
+pnpm deploy:prod  # build with .env.production → store-web     → bullsenergylithium.com
+pnpm cf-typegen   # regenerate worker-configuration.d.ts after editing wrangler.jsonc
 ```
+
+Each deploy script sets both `CLOUDFLARE_ENV` (which wrangler environment, and
+so which Worker name, custom domain and `API_URL_INTERNAL`) and the Vite
+`--mode` (which `.env` file, and so which `VITE_*` values get inlined). They
+have to move together — that is why there is no bare `pnpm deploy` any more.
 
 ## Environment variables — two different kinds
 
@@ -33,19 +39,26 @@ Setting it in the Cloudflare dashboard as a _runtime_ variable does nothing.
 - `VITE_RAZORPAY_KEY_ID` — public test key (`rzp_test_…`)
 
 **Runtime.** `API_URL_INTERNAL` is read during SSR via `process.env` in
-[api-client.ts](../web/src/lib/api-client.ts). Local value comes from `vars` in
-`wrangler.jsonc`; set the deployed value in the dashboard (Settings → Variables)
-or `wrangler deploy --var API_URL_INTERNAL:https://…`. Secrets go through
-`wrangler secret put`, never `vars`.
+[api-client.ts](../web/src/lib/api-client.ts). Each environment's value lives in
+`env.<name>.vars` in `wrangler.jsonc`, so it is version-controlled and cannot
+drift; the top-level `vars` entry is the localhost value used by `pnpm dev` and
+`pnpm preview`. Secrets go through `wrangler secret put`, never `vars`.
 
 ## First deploy
 
 1. `pnpm --filter @store/web exec wrangler login`
-2. Pick a real `name` in `wrangler.jsonc` (currently `store-web`) — it becomes
-   `<name>.<subdomain>.workers.dev`.
-3. Export the `VITE_*` values, then `pnpm --filter @store/web deploy`.
-4. Set `API_URL_INTERNAL` to the deployed API origin.
-5. Add the Worker's origin to `WEB_ORIGIN` in the API's env, or CORS blocks it.
+2. Put `bullsenergylithium.com` in the **same Cloudflare account** as a zone —
+   change the nameservers at your registrar. `custom_domain: true` in
+   `wrangler.jsonc` then creates the DNS records itself, and it is the only way
+   a Worker can serve an apex domain.
+3. Create `web/.env.dev` and `web/.env.production` with that environment's
+   `VITE_API_URL` and `VITE_SITE_URL` (see `.env.example`). Both are gitignored.
+4. `pnpm --filter @store/web run deploy:dev`, then `deploy:prod`.
+5. Set each API's `WEB_ORIGIN` to its own front end, or CORS blocks it. The
+   values are in `render.yaml`.
+
+`API_URL_INTERNAL` needs no step: it is already in `wrangler.jsonc` per
+environment.
 
 Custom domain: <https://developers.cloudflare.com/workers/configuration/routing/custom-domains/>
 
