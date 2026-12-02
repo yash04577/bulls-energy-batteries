@@ -2,7 +2,7 @@ import { Types } from 'mongoose'
 import { connectDb, disconnectDb, ensureIndexes } from '../config/db'
 import { logger } from '../config/logger'
 import { ProductModel } from '../models/product'
-import { buildSeedProducts } from './product-seed-data'
+import { SEED_ID_PREFIX, buildSeedProducts } from './product-seed-data'
 
 /**
  * `pnpm --filter @store/api seed:products`
@@ -32,10 +32,33 @@ async function main(): Promise<void> {
     { timestamps: false },
   )
 
+  /*
+   * Hide seeded products that are no longer in the catalogue.
+   *
+   * Seed ids are deterministic and pinned per product, so dropping one from
+   * the catalogue leaves its old document behind — still active, still
+   * holding the slug, still on the storefront. Deactivating is reversible and
+   * keeps order history readable; deleting is not, and orders reference these
+   * products by snapshot. Anything *not* seeded (admin-created) is untouched.
+   */
+  const seededRange = {
+    $gte: new Types.ObjectId(SEED_ID_PREFIX + '0'.repeat(16)),
+    $lte: new Types.ObjectId(SEED_ID_PREFIX + 'f'.repeat(16)),
+  }
+  const retired = await ProductModel.updateMany(
+    {
+      _id: { ...seededRange, $nin: products.map((p) => new Types.ObjectId(p.id)) },
+      isActive: true,
+    },
+    { $set: { isActive: false, updatedAt: new Date() } },
+    { timestamps: false },
+  )
+
   logger.info(
     {
       inserted: result.upsertedCount,
       updated: result.modifiedCount,
+      retired: retired.modifiedCount,
       total: await ProductModel.countDocuments(),
     },
     'Seeded products',

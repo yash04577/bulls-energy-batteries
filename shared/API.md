@@ -54,7 +54,9 @@ route reached by a non-admin. Also omitted per-route.
 
 | #   | Method | Path                    | Auth | Request                 | Response `data`   | Errors                                   |
 | --- | ------ | ----------------------- | ---- | ----------------------- | ----------------- | ---------------------------------------- |
-| 1   | POST   | `/auth/signup`          | –    | `SignupRequest`         | `AuthResponse`    | `409 EMAIL_TAKEN`                        |
+| 1   | POST   | `/auth/signup`          | –    | `SignupRequest`         | `SignupChallenge` | `409 EMAIL_TAKEN`, `502 EMAIL_SEND_FAILED` |
+| 1a  | POST   | `/auth/verify-email`    | –    | `VerifyEmailRequest`    | `AuthResponse`    | `400 OTP_INVALID`, `400 OTP_EXPIRED`, `400 OTP_ATTEMPTS_EXCEEDED`, `400 NO_PENDING_SIGNUP`, `409 EMAIL_TAKEN` |
+| 1b  | POST   | `/auth/resend-otp`      | –    | `ResendOtpRequest`      | `SignupChallenge` | `400 NO_PENDING_SIGNUP`, `429 OTP_RESEND_TOO_SOON`, `429 RATE_LIMITED`, `502 EMAIL_SEND_FAILED` |
 | 2   | POST   | `/auth/login`           | –    | `LoginRequest`          | `AuthResponse`    | `401 INVALID_CREDENTIALS`                |
 | 3   | GET    | `/auth/me`              | user | –                       | `User`            | –                                        |
 | 4   | POST   | `/auth/forgot-password` | –    | `ForgotPasswordRequest` | `MessageResponse` | `429 RATE_LIMITED`                       |
@@ -63,6 +65,27 @@ route reached by a non-admin. Also omitted per-route.
 
 Notes:
 
+- **Signup is two steps, and 1 creates nothing.** It parks the details in a
+  short-lived `PendingSignup`, emails a 6-digit code and returns `202` with
+  `{ email, expiresAt, resendAvailableAt }` — no token. **1a** is what creates
+  the `User`, and returns `201` with the usual `AuthResponse`. So an address
+  that was never confirmed can never become an account, and no other route has
+  to check a verification flag.
+- The code expires in **10 minutes**. Five wrong codes destroy the pending
+  signup (`OTP_ATTEMPTS_EXCEEDED`) and the whole thing must be restarted; a
+  wrong code carries `details: { attemptsRemaining }`.
+- **1b** is capped at 5 resends with a 60-second cooldown between them;
+  inside the cooldown it is `429 OTP_RESEND_TOO_SOON` with
+  `details: { retryAfterSeconds }`. A resend rotates the code — the previous
+  one stops working — and gives it a fresh set of attempts.
+- Posting **1** again for an address that already has a live code is treated
+  as a resend, not a restart: inside the cooldown the details are updated but
+  the code already in the inbox keeps working. This is what stops `/auth/signup`
+  being looped to mail-bomb an address.
+- Unlike **4**, a send failure on **1**/**1b** is reported
+  (`502 EMAIL_SEND_FAILED`) rather than swallowed. Signup already reveals
+  whether an address is registered via `EMAIL_TAKEN`, so there is no
+  enumeration to protect — only a customer waiting for mail that is not coming.
 - There is **no admin signup**. Admins come from the seed script.
 - Login is the same endpoint for admins; the response carries `user.role` and
   the frontend decides where to redirect. The role guard on the API is what
@@ -72,7 +95,7 @@ Notes:
   "no such user" from "wrong password".
 - Reset tokens are random, stored hashed, expire in 30 minutes and are
   single-use. A reused token returns `INVALID_TOKEN`.
-- `/auth/*` is rate limited, with a stricter limit on **2** and **4**.
+- `/auth/*` is rate limited, with a stricter limit on **1a**, **2** and **4**.
 
 ## 2. Profile and addresses
 

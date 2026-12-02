@@ -4,11 +4,16 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2 } from 'lucide-react'
 import type { z } from 'zod'
-import { signupRequestSchema, type SignupRequest } from '@store/shared'
+import {
+  signupRequestSchema,
+  type SignupChallenge,
+  type SignupRequest,
+} from '@store/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AuthShell } from '@/components/layout/AuthShell'
 import { FormError, FormField } from '@/components/FormField'
+import { VerifyEmailForm } from '@/components/VerifyEmailForm'
 import { useAuth } from '@/hooks/use-auth'
 import { useToast } from '@/hooks/use-toast'
 import { errorMessage } from '@/lib/api-error'
@@ -29,11 +34,20 @@ export const Route = createFileRoute('/(auth)/signup/')({
  */
 type SignupFormValues = z.input<typeof signupRequestSchema>
 
+/**
+ * Signup is two steps. Step one posts the details and gets a code emailed;
+ * step two enters that code, which is the request that actually creates the
+ * account. The challenge returned by step one is what switches between them —
+ * nothing is persisted, so a reload puts you back at the details form, which
+ * is correct: the code is still valid and resubmitting the form inside the
+ * cooldown reuses it rather than sending a second one.
+ */
 function SignupPage() {
   const { signup } = useAuth()
   const navigate = useNavigate()
   const { toast } = useToast()
   const [formError, setFormError] = useState<string | null>(null)
+  const [challenge, setChallenge] = useState<SignupChallenge | null>(null)
 
   const {
     register,
@@ -47,12 +61,35 @@ function SignupPage() {
   async function onSubmit(values: SignupRequest) {
     setFormError(null)
     try {
-      const result = await signup(values)
-      toast({ title: `Welcome, ${result.user.name}`, variant: 'success' })
-      await navigate({ to: '/' })
+      setChallenge(await signup(values))
     } catch (caught) {
       setFormError(errorMessage(caught))
     }
+  }
+
+  if (challenge) {
+    return (
+      <AuthShell
+        title="Check your email"
+        description={
+          <>
+            We have sent a 6-digit code to{' '}
+            <span className="text-foreground font-medium">{challenge.email}</span>. Enter it below
+            to finish creating your account.
+          </>
+        }
+      >
+        <VerifyEmailForm
+          challenge={challenge}
+          onChallengeChange={setChallenge}
+          onStartOver={() => setChallenge(null)}
+          onVerified={async (result) => {
+            toast({ title: `Welcome, ${result.user.name}`, variant: 'success' })
+            await navigate({ to: '/' })
+          }}
+        />
+      </AuthShell>
+    )
   }
 
   return (
@@ -109,8 +146,12 @@ function SignupPage() {
 
         <Button type="submit" disabled={isSubmitting} className="mt-2">
           {isSubmitting ? <Loader2 className="size-4 animate-spin" /> : null}
-          Create account
+          Send verification code
         </Button>
+
+        <p className="text-muted-foreground text-center text-xs">
+          We will email you a 6-digit code to confirm this address.
+        </p>
       </form>
     </AuthShell>
   )

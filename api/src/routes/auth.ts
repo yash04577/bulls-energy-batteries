@@ -3,23 +3,27 @@ import {
   changePasswordRequestSchema,
   forgotPasswordRequestSchema,
   loginRequestSchema,
+  resendOtpRequestSchema,
   resetPasswordRequestSchema,
   signupRequestSchema,
+  verifyEmailRequestSchema,
 } from '@store/shared'
 import {
   changePassword,
   forgotPassword,
   login,
   me,
+  resendOtp,
   resetPassword,
   signup,
+  verifyEmail,
 } from '../controllers/auth-controller'
 import { requireAuth } from '../middleware/require-auth'
 import { authLimiter, strictAuthLimiter } from '../middleware/rate-limit'
 import { validate } from '../middleware/validate'
 import { asyncHandler } from '../utils/async-handler'
 
-/** Routes 1–6 in shared/API.md. */
+/** Routes 1–6 (plus 1a and 1b) in shared/API.md. */
 export const authRouter: Router = Router()
 
 /*
@@ -40,6 +44,26 @@ authRouter.post(
   credentialLimiter,
   validate({ body: signupRequestSchema }),
   asyncHandler(signup),
+)
+
+/*
+ * The two halves of signup. `/auth/verify-email` takes the stricter limiter:
+ * it accepts a six-digit code, which is the one guessable secret in this
+ * router. The per-signup attempt cap in the controller is the real defence —
+ * this is only the outer fence.
+ */
+authRouter.post(
+  '/auth/verify-email',
+  strictAuthLimiter,
+  validate({ body: verifyEmailRequestSchema }),
+  asyncHandler(verifyEmail),
+)
+
+authRouter.post(
+  '/auth/resend-otp',
+  credentialLimiter,
+  validate({ body: resendOtpRequestSchema }),
+  asyncHandler(resendOtp),
 )
 
 authRouter.post(
