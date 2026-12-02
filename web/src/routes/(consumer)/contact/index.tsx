@@ -2,7 +2,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { Clock, ExternalLink, MapPin, Phone } from 'lucide-react'
 import { LegalPage, LegalSection } from '@/components/LegalPage'
 import { Button } from '@/components/ui/button'
-import { BUSINESS_HOURS, MAPS_URL, PHONES } from '@/lib/contact'
+import { BUSINESS_HOURS, MAPS_EMBED_URL, MAPS_URL, PHONES, STORE_ADDRESS } from '@/lib/contact'
 import { canonical, seo } from '@/lib/seo'
 
 /**
@@ -57,9 +57,7 @@ export const Route = createFileRoute('/(consumer)/contact/')({
             <MapPin className="text-primary mt-0.5 size-5 shrink-0" />
             <div>
               <p className="text-foreground font-medium">Bulls Energy</p>
-              <p className="text-muted-foreground text-sm">
-                Open the pin in Google Maps for directions.
-              </p>
+              <p className="text-muted-foreground text-sm">{STORE_ADDRESS}</p>
             </div>
           </div>
           <Button asChild className="shrink-0">
@@ -68,6 +66,17 @@ export const Route = createFileRoute('/(consumer)/contact/')({
               <ExternalLink className="size-4" />
             </a>
           </Button>
+        </div>
+
+        <div className="mt-4 overflow-hidden rounded-xl border">
+          <iframe
+            src={MAPS_EMBED_URL}
+            title="Map showing the Bulls Energy store location"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            className="h-72 w-full sm:h-80"
+            style={{ border: 0 }}
+          />
         </div>
       </LegalSection>
 

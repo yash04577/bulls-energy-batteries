@@ -2,12 +2,7 @@ import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { SlidersHorizontal } from 'lucide-react'
-import {
-  DEFAULT_PAGE_SIZE,
-  productSortSchema,
-  type ProductListQuery,
-  type ProductSort,
-} from '@store/shared'
+import { productSortSchema, type ProductListQuery, type ProductSort } from '@store/shared'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -21,8 +16,16 @@ import { ProductCard } from '@/components/ProductCard'
 import { ProductGridSkeleton } from '@/components/Skeletons'
 import { EmptyState } from '@/components/EmptyState'
 import { ErrorState } from '@/components/ErrorState'
-import { Pagination } from '@/components/Pagination'
+// import { Pagination } from '@/components/Pagination'
 import { ActiveFilterChips, ProductFilters, type FilterValues } from '@/components/ProductFilters'
+
+/**
+ * Not enough products yet to need pagination — this fetches the first 20
+ * (there is no page-size control in the UI either, see `Pagination` below).
+ * Swap back to `DEFAULT_PAGE_SIZE` from `@store/shared` once the catalogue
+ * grows past a single page.
+ */
+const PAGE_SIZE = 40
 import { productQueries } from '@/lib/queries'
 import { canonical, seo } from '@/lib/seo'
 
@@ -92,7 +95,7 @@ function toListQuery(search: ProductSearch): ProductListQuery {
     ...(search.maxPrice === undefined ? {} : { maxPrice: search.maxPrice }),
     sort: search.sort ?? 'newest',
     page: search.page ?? 1,
-    pageSize: DEFAULT_PAGE_SIZE,
+    pageSize: PAGE_SIZE,
   }
 }
 
@@ -245,7 +248,7 @@ function BrowsePage() {
           </div>
 
           {products.isPending ? (
-            <ProductGridSkeleton count={DEFAULT_PAGE_SIZE} />
+            <ProductGridSkeleton count={PAGE_SIZE} />
           ) : products.isError ? (
             <ErrorState error={products.error} onRetry={() => void products.refetch()} />
           ) : products.data.data.length === 0 ? (
@@ -275,6 +278,7 @@ function BrowsePage() {
                 ))}
               </div>
 
+              {/*
               <Pagination
                 className="mt-12"
                 page={products.data.page}
@@ -282,6 +286,7 @@ function BrowsePage() {
                 total={products.data.total}
                 onPageChange={(page) => patch({ page }, true)}
               />
+              */}
             </>
           )}
         </div>

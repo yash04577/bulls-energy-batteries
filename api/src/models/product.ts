@@ -50,7 +50,12 @@ const productSchema = new Schema<ProductDoc>(
   { timestamps: true },
 )
 
-/** Search for GET /products?q=… . Name matches count for more than a description match. */
+/**
+ * Kept for CLAUDE.md section 8 ("text index on name/description"); the
+ * public listing no longer queries through it — see the comment in
+ * `product-controller.ts` for why — but nothing else uses `$text` either,
+ * so this is otherwise dead until something does.
+ */
 productSchema.index(
   { name: 'text', description: 'text' },
   { weights: { name: 10, description: 1 }, name: 'product_text' },

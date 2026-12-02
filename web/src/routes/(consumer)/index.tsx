@@ -5,6 +5,9 @@ import {
   ArrowRight,
   BatteryCharging,
   CircuitBoard,
+  Clock,
+  ExternalLink,
+  MapPin,
   Package,
   PlugZap,
   ShieldCheck,
@@ -20,6 +23,7 @@ import { ErrorState } from '@/components/ErrorState'
 import { productQueries } from '@/lib/queries'
 import { canonical, seo } from '@/lib/seo'
 import { useToast } from '@/hooks/use-toast'
+import { BUSINESS_HOURS, MAPS_EMBED_URL, MAPS_URL, STORE_ADDRESS } from '@/lib/contact'
 
 export const Route = createFileRoute('/(consumer)/')({
   // Primes the cache on the server so the products are in the initial HTML.
@@ -150,6 +154,8 @@ function LandingPage() {
         ))}
       </section>
 
+      <StoreLocation />
+
       {/* <NewsletterCta /> */}
     </div>
   )
@@ -197,6 +203,43 @@ function Hero() {
         >
           <Link to="/support">Talk to us</Link>
         </Button>
+      </div>
+    </section>
+  )
+}
+
+function StoreLocation() {
+  return (
+    <section aria-labelledby="store-heading" className="grid gap-6 sm:grid-cols-2 sm:items-center">
+      <div>
+        <h2 id="store-heading" className="text-xl font-semibold tracking-tight sm:text-2xl">
+          Visit our store
+        </h2>
+        <div className="mt-4 flex items-start gap-3">
+          <MapPin className="text-primary mt-0.5 size-4.5 shrink-0" />
+          <p className="text-muted-foreground text-sm">{STORE_ADDRESS}</p>
+        </div>
+        <div className="mt-3 flex items-center gap-3">
+          <Clock className="text-primary size-4.5 shrink-0" />
+          <p className="text-muted-foreground text-sm">{BUSINESS_HOURS}</p>
+        </div>
+        <Button asChild className="mt-5">
+          <a href={MAPS_URL} target="_blank" rel="noreferrer noopener">
+            Open in Maps
+            <ExternalLink className="size-4" />
+          </a>
+        </Button>
+      </div>
+
+      <div className="overflow-hidden rounded-xl border">
+        <iframe
+          src={MAPS_EMBED_URL}
+          title="Map showing the Bulls Energy store location"
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+          className="h-64 w-full sm:h-80"
+          style={{ border: 0 }}
+        />
       </div>
     </section>
   )
