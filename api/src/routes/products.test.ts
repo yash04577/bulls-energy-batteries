@@ -63,14 +63,24 @@ describe('GET /products', () => {
     expect(response.body.data.map((p: { name: string }) => p.name)).toEqual(['Mid'])
   })
 
-  it('searches the text index on name and description', async () => {
+  it('searches name and description, case-insensitively', async () => {
     await createTestProduct({ name: 'Molicel P42A 21700 Cell' })
     await createTestProduct({ name: 'Charger', description: 'A charger for Molicel packs.' })
     await createTestProduct({ name: 'Unrelated Spot Welder' })
 
-    const response = await request(app).get('/products').query({ q: 'Molicel' })
+    const response = await request(app).get('/products').query({ q: 'molicel' })
 
     expect(response.body.total).toBe(2)
+  })
+
+  it('matches a partial word, not just a whole token', async () => {
+    await createTestProduct({ name: 'Lithium Cells 18650', category: 'Lithium Cells' })
+    await createTestProduct({ name: 'Unrelated Spot Welder', category: 'Chargers' })
+
+    const response = await request(app).get('/products').query({ q: 'lith' })
+
+    expect(response.body.total).toBe(1)
+    expect(response.body.data[0].name).toBe('Lithium Cells 18650')
   })
 
   it('sorts by price and name on request', async () => {

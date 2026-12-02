@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Link, createFileRoute, notFound } from '@tanstack/react-router'
+import { Link, createFileRoute, notFound, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Check, ChevronRight, PackageX, ShoppingCart } from 'lucide-react'
+import { Check, ChevronRight, CreditCard, PackageX, ShoppingCart } from 'lucide-react'
 import type { Product } from '@store/shared'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -96,6 +96,7 @@ function ProductDetailPage() {
   const related = useQuery(productQueries.related(product.slug, 4, product.category))
   const { add, quantityOf } = useCart()
   const { toast } = useToast()
+  const navigate = useNavigate()
 
   const [quantity, setQuantity] = useState(1)
   const inCart = quantityOf(product.id)
@@ -110,8 +111,13 @@ function ProductDetailPage() {
     })
   }
 
+  function buyNow() {
+    add(product.id, quantity)
+    navigate({ to: '/checkout' })
+  }
+
   return (
-    <div className="flex flex-col gap-16">
+    <div className="flex flex-col gap-16 pb-28 md:pb-0">
       <nav
         aria-label="Breadcrumb"
         className="text-muted-foreground -mb-4 flex items-center text-sm"
@@ -168,10 +174,22 @@ function ProductDetailPage() {
 
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <QuantityStepper value={quantity} onChange={setQuantity} disabled={!product.inStock} />
-            <Button size="lg" className="flex-1" disabled={!product.inStock} onClick={addToCart}>
-              <ShoppingCart className="size-4" />
-              {product.inStock ? 'Add to cart' : 'Out of stock'}
-            </Button>
+            <div className="hidden gap-3 md:flex md:flex-1">
+              <Button
+                size="lg"
+                variant="outline"
+                className="flex-1"
+                disabled={!product.inStock}
+                onClick={addToCart}
+              >
+                <ShoppingCart className="size-4" />
+                {product.inStock ? 'Add to cart' : 'Out of stock'}
+              </Button>
+              <Button size="lg" className="flex-1" disabled={!product.inStock} onClick={buyNow}>
+                <CreditCard className="size-4" />
+                Buy now
+              </Button>
+            </div>
           </div>
 
           {inCart > 0 ? (
@@ -207,6 +225,33 @@ function ProductDetailPage() {
           </div>
         </section>
       ) : null}
+
+      {/* Mobile-only: the inline buttons above are hidden below md, so these
+          are the only way to buy on a phone. Fixed to the viewport, not the
+          page, so they stay reachable while scrolling the description and
+          related rail. */}
+      <div
+        className="bg-background/95 supports-backdrop-filter:bg-background/80 fixed inset-x-0 bottom-0 z-40 flex gap-3 border-t px-4 pt-3 backdrop-blur md:hidden"
+        style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+      >
+        {product.inStock ? (
+          <>
+            <Button size="lg" variant="outline" className="flex-1" onClick={addToCart}>
+              <ShoppingCart className="size-4" />
+              Add to cart
+            </Button>
+            <Button size="lg" className="flex-1" onClick={buyNow}>
+              <CreditCard className="size-4" />
+              Buy now
+            </Button>
+          </>
+        ) : (
+          <Button size="lg" className="flex-1" disabled>
+            <PackageX className="size-4" />
+            Out of stock
+          </Button>
+        )}
+      </div>
     </div>
   )
 }

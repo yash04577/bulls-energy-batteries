@@ -4,7 +4,13 @@ import type { ApiPaginated, ApiSuccess, Product, ProductListQuery } from '@store
 import { validParams, validQuery } from '../middleware/validate'
 import { ProductModel, toApiProduct } from '../models/product'
 import { notFound } from '../utils/app-error'
-import { paginated, priceRangeFilter, productSortSpec, skipFor } from '../utils/query'
+import {
+  containsRegex,
+  paginated,
+  priceRangeFilter,
+  productSortSpec,
+  skipFor,
+} from '../utils/query'
 
 /** Routes 11–13 in shared/API.md: the public catalogue. */
 
@@ -51,7 +57,16 @@ export async function listProducts(req: Request, res: Response): Promise<void> {
 
   const filter: Record<string, unknown> = { ...ACTIVE_ONLY }
 
-  if (query.q) filter.$text = { $search: query.q }
+  /*
+   * A plain substring match, not `$text`/`$search` — the text index only
+   * matches whole tokens, so searching "lith" would miss "Lithium Cells"
+   * and only an exact "lithium" would hit. Same reasoning, and the same
+   * `containsRegex` helper, as the admin listing below.
+   */
+  if (query.q) {
+    const pattern = containsRegex(query.q)
+    filter.$or = [{ name: pattern }, { description: pattern }, { category: pattern }]
+  }
   if (query.category) filter.category = query.category
 
   Object.assign(filter, priceRangeFilter(query))
