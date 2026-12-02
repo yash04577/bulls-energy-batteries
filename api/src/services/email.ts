@@ -89,6 +89,64 @@ export async function sendPasswordResetEmail(options: {
 }
 
 /**
+ * The signup code. Unlike the reset email, a failure here is **not** swallowed
+ * by the caller: nothing exists for the customer to fall back on, and silently
+ * returning success would leave them staring at a code entry box waiting for
+ * mail that is never coming.
+ *
+ * When Resend is not configured at all, `sendEmail` logs and returns — so
+ * `logUndeliverableCode` below is what keeps local development usable.
+ */
+export async function sendSignupOtpEmail(options: {
+  to: string
+  name: string
+  code: string
+  expiresInMinutes: number
+}): Promise<void> {
+  const name = escapeHtml(options.name)
+  const code = escapeHtml(options.code)
+  const mins = options.expiresInMinutes
+
+  await sendEmail({
+    to: options.to,
+    subject: `${options.code} is your Bulls Energy verification code`,
+    text:
+      `Hi ${options.name},\n\n` +
+      `Your verification code is ${options.code}. It expires in ${mins} minutes.\n\n` +
+      `Enter it on the signup page to finish creating your account.\n\n` +
+      `If you did not try to create an account, you can ignore this email — ` +
+      `nothing has been created.\n`,
+    html:
+      `<p>Hi ${name},</p>` +
+      `<p>Your verification code is:</p>` +
+      `<p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:16px 0">${code}</p>` +
+      `<p>It expires in ${mins} minutes. Enter it on the signup page to finish ` +
+      `creating your account.</p>` +
+      `<p>If you did not try to create an account, you can ignore this email — ` +
+      `nothing has been created.</p>`,
+  })
+}
+
+/** True when Resend is wired up and mail will actually be attempted. */
+export function isEmailConfigured(): boolean {
+  return Boolean(resend && env.EMAIL_FROM)
+}
+
+/**
+ * Local development without a Resend key: the code goes to the server log,
+ * because the alternative is that signup cannot be tested at all. Guarded so
+ * this can never fire in a configured environment, and it is a `warn` rather
+ * than `info` so it stands out as something no deployed environment should hit.
+ */
+export function logUndeliverableSignupCode(email: string, code: string): void {
+  if (isEmailConfigured()) return
+  logger.warn(
+    { email, code },
+    'Email is not configured — signup code written to the log instead of sent',
+  )
+}
+
+/**
  * Forwards a contact form submission to the shop's own address. `EMAIL_FROM`
  * is both sender and recipient — the MVP has no separate support inbox.
  *

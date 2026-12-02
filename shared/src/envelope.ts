@@ -45,6 +45,14 @@ export const API_ERROR_CODES = [
   'INVALID_TOKEN',
   'TOKEN_EXPIRED',
 
+  // signup email verification
+  'OTP_INVALID',
+  'OTP_EXPIRED',
+  'OTP_ATTEMPTS_EXCEEDED',
+  'NO_PENDING_SIGNUP',
+  'OTP_RESEND_TOO_SOON',
+  'EMAIL_SEND_FAILED',
+
   // catalog
   'SLUG_TAKEN',
   'PRODUCT_INACTIVE',

@@ -51,7 +51,7 @@ function ForgotPasswordPage() {
     return (
       <AuthShell title="Check your email">
         <div className="flex flex-col items-center gap-4 text-center">
-          <MailCheck className="text-primary size-10" />
+          <MailCheck className="text-success size-10" />
           <p className="text-muted-foreground text-sm">
             If that email is registered, we have sent a link to reset your password. The link
             expires in 30 minutes.

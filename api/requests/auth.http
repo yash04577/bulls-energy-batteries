@@ -3,7 +3,9 @@
 @adminToken = PASTE_AN_ADMIN_TOKEN_HERE
 
 ### 1. Sign up — 201, returns { token, user }
-# Change the email: a second signup with the same one is a 409.
+# Creates NOTHING. Returns 202 with { email, expiresAt, resendAvailableAt }
+# and emails a 6-digit code; route 1a is what creates the account.
+# Without RESEND_API_KEY set, the code is written to the server log.
 POST {{baseUrl}}/auth/signup
 Content-Type: application/json
 
@@ -12,6 +14,24 @@ Content-Type: application/json
   "email": "asha@example.com",
   "password": "a-good-password",
   "phone": "9876543210"
+}
+
+### 1a. Verify the emailed code — 201, and the account now exists.
+# Paste the code from the email (or the server log) below.
+POST {{baseUrl}}/auth/verify-email
+Content-Type: application/json
+
+{
+  "email": "asha@example.com",
+  "code": "000000"
+}
+
+### 1b. Resend the code — 200. Inside 60s of the last send it is a 429.
+POST {{baseUrl}}/auth/resend-otp
+Content-Type: application/json
+
+{
+  "email": "asha@example.com"
 }
 
 ### 2. Log in — 200. Copy data.token into @token above.

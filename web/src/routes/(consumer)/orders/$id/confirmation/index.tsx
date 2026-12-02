@@ -129,7 +129,7 @@ function ConfirmationHeader({ order, waiting }: { order: Order; waiting: boolean
   return (
     <header className="text-center">
       {paid ? (
-        <CheckCircle2 className="text-primary mx-auto size-12" />
+        <CheckCircle2 className="text-success mx-auto size-12" />
       ) : failed ? (
         <XCircle className="text-destructive mx-auto size-12" />
       ) : (

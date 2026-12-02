@@ -267,13 +267,21 @@ function imagesFor(slug: string, count: number) {
   }))
 }
 
+/** Marks an ObjectId as belonging to the seed catalogue rather than an admin. */
+export const SEED_ID_PREFIX = '65a1c0de'
+
 /**
  * Deterministic ObjectIds, matching `web/src/mocks/ids.ts`. Seeding to the
  * same ids the mocks used means a link or a cart left over from Phase 1 still
  * resolves against the real database.
+ *
+ * The number comes from the seed's own `id` field, never from its position in
+ * the array: `slug` is uniquely indexed, so if ids shifted when a product was
+ * added or removed, the upsert would try to move a slug onto a document that
+ * another row still holds and fail on a duplicate key.
  */
 export function seedProductId(n: number): string {
-  const prefix = '65a1c0de'
+  const prefix = SEED_ID_PREFIX
   const id = prefix + String(n).padStart(24 - prefix.length, '0')
   if (!/^[0-9a-f]{24}$/.test(id)) {
     throw new Error(`Seed id "${id}" is not a valid 24-character ObjectId`)

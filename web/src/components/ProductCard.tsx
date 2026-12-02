@@ -16,13 +16,18 @@ export function ProductCard({ product, className, priority = false }: ProductCar
   const saving = discountPercent(product.price, product.compareAtPrice)
 
   return (
-    <article className={cn('group flex flex-col', className)}>
+    <article
+      className={cn(
+        'group bg-card flex flex-col overflow-hidden rounded-xl border shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-lg',
+        className,
+      )}
+    >
       <Link
         to="/products/$slug"
         params={{ slug: product.slug }}
-        className="focus-visible:ring-ring rounded-xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+        className="focus-visible:ring-ring flex flex-col rounded-xl focus-visible:ring-2 focus-visible:ring-inset focus-visible:outline-none"
       >
-        <div className="bg-muted relative aspect-square overflow-hidden rounded-xl">
+        <div className="bg-muted relative aspect-square overflow-hidden">
           {image ? (
             <img
               src={image.url}
@@ -39,20 +44,22 @@ export function ProductCard({ product, className, priority = false }: ProductCar
               <Badge variant="secondary">Out of stock</Badge>
             </div>
           ) : saving ? (
-            <Badge className="absolute top-2 left-2">{saving}% off</Badge>
+            <Badge className="absolute top-2 left-2 shadow-sm">{saving}% off</Badge>
           ) : null}
         </div>
 
-        <div className="mt-3 flex flex-col gap-1">
-          <p className="text-muted-foreground text-xs">{product.category}</p>
-          <h3 className="group-hover:text-primary text-sm font-medium transition-colors">
+        <div className="flex flex-col gap-1 px-3 pt-3">
+          <p className="text-muted-foreground text-xs tracking-wide uppercase">
+            {product.category}
+          </p>
+          <h3 className="group-hover:text-primary line-clamp-2 text-sm font-medium transition-colors">
             {product.name}
           </h3>
         </div>
       </Link>
 
-      <div className="mt-2 flex items-baseline gap-2">
-        <span className="font-semibold">{formatPrice(product.price)}</span>
+      <div className="mt-auto flex items-baseline gap-2 px-3 pt-2 pb-3">
+        <span className="text-base font-bold">{formatPrice(product.price)}</span>
         {product.compareAtPrice ? (
           <span className="text-muted-foreground text-sm line-through">
             {formatPrice(product.compareAtPrice)}

@@ -5,18 +5,21 @@ import type {
   ForgotPasswordRequest,
   LoginRequest,
   MessageResponse,
+  ResendOtpRequest,
   ResetPasswordRequest,
+  SignupChallenge,
   SignupRequest,
   UpdateAddressRequest,
   UpdateProfileRequest,
   User,
+  VerifyEmailRequest,
 } from '@store/shared'
 import { apiClient } from '@/lib/api-client'
 
 /**
  * Auth and profile — routes 1–10 in shared/API.md.
  *
- * The four unauthenticated routes are sent with `anonymous: true`: they need
+ * The six unauthenticated routes are sent with `anonymous: true`: they need
  * no token, and more importantly a 401 from them means "those credentials are
  * wrong", not "your session expired". Without this, a failed sign-in would
  * trip the client's global sign-out handler.
@@ -27,9 +30,22 @@ export const authService = {
     return apiClient.post<AuthResponse>('/auth/login', { body, anonymous: true })
   },
 
-  /** POST /auth/signup */
-  async signup(body: SignupRequest): Promise<AuthResponse> {
-    return apiClient.post<AuthResponse>('/auth/signup', { body, anonymous: true })
+  /**
+   * POST /auth/signup — step one. Creates no account: it emails a code and
+   * returns the challenge. `verifyEmail` is what produces a session.
+   */
+  async signup(body: SignupRequest): Promise<SignupChallenge> {
+    return apiClient.post<SignupChallenge>('/auth/signup', { body, anonymous: true })
+  },
+
+  /** POST /auth/verify-email — step two, which creates the account. */
+  async verifyEmail(body: VerifyEmailRequest): Promise<AuthResponse> {
+    return apiClient.post<AuthResponse>('/auth/verify-email', { body, anonymous: true })
+  },
+
+  /** POST /auth/resend-otp */
+  async resendOtp(body: ResendOtpRequest): Promise<SignupChallenge> {
+    return apiClient.post<SignupChallenge>('/auth/resend-otp', { body, anonymous: true })
   },
 
   /** GET /auth/me — verifies the stored token and restores the session. */

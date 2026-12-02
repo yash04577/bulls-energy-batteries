@@ -8,7 +8,14 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react'
-import type { AuthResponse, LoginRequest, SignupRequest, User } from '@store/shared'
+import type {
+  AuthResponse,
+  LoginRequest,
+  SignupChallenge,
+  SignupRequest,
+  User,
+  VerifyEmailRequest,
+} from '@store/shared'
 import { authService } from '@/services/auth-service'
 import { setUnauthorizedHandler } from '@/lib/api-client'
 import { isApiError } from '@/lib/api-error'
@@ -40,7 +47,10 @@ interface AuthContextValue {
   user: User | null
   isAdmin: boolean
   login: (body: LoginRequest) => Promise<AuthResponse>
-  signup: (body: SignupRequest) => Promise<AuthResponse>
+  /** Step one: emails a code. Signs nobody in — there is no account yet. */
+  signup: (body: SignupRequest) => Promise<SignupChallenge>
+  /** Step two: creates the account and starts the session. */
+  verifyEmail: (body: VerifyEmailRequest) => Promise<AuthResponse>
   logout: () => void
   /** Replace the cached user after a profile or address change. */
   setUser: (user: User) => void
@@ -118,8 +128,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return result
   }, [])
 
-  const signup = useCallback(async (body: SignupRequest) => {
-    const result = await authService.signup(body)
+  /*
+   * Signup no longer starts a session: it only asks for a code to be sent.
+   * The session begins at `verifyEmail`, which is the request that creates
+   * the account.
+   */
+  const signup = useCallback((body: SignupRequest) => authService.signup(body), [])
+
+  const verifyEmail = useCallback(async (body: VerifyEmailRequest) => {
+    const result = await authService.verifyEmail(body)
     setVerification({ token: result.token, outcome: 'valid', user: result.user })
     storeSession(result.token, result.user)
     return result
@@ -158,10 +175,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin: user?.role === 'admin',
       login,
       signup,
+      verifyEmail,
       logout,
       setUser,
     }
-  }, [ready, token, verification, login, signup, logout, setUser])
+  }, [ready, token, verification, login, signup, verifyEmail, logout, setUser])
 
   return <AuthContext value={value}>{children}</AuthContext>
 }

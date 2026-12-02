@@ -186,7 +186,7 @@ function CategoryButton({
       className={cn(
         'focus-visible:ring-ring rounded-lg px-3 py-2 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none',
         selected
-          ? 'bg-muted text-foreground font-medium'
+          ? 'bg-primary/10 text-primary font-medium'
           : 'text-muted-foreground hover:bg-muted/60',
       )}
     >

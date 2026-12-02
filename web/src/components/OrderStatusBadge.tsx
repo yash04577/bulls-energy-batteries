@@ -11,12 +11,16 @@ const LABELS: Record<OrderStatus, string> = {
   refunded: 'Refunded',
 }
 
-/** `default` is the brand accent, so only the states worth celebrating use it. */
-const VARIANTS: Record<OrderStatus, 'default' | 'secondary' | 'outline' | 'destructive'> = {
+/**
+ * `success` is green, `destructive` red. The brand accent is itself red, so
+ * states worth celebrating must not use `default` — a red "Paid" badge reads
+ * as a failed one.
+ */
+const VARIANTS: Record<OrderStatus, 'success' | 'secondary' | 'outline' | 'destructive'> = {
   pending: 'outline',
-  paid: 'default',
-  shipped: 'default',
-  delivered: 'default',
+  paid: 'success',
+  shipped: 'success',
+  delivered: 'success',
   cancelled: 'secondary',
   failed: 'destructive',
   refunded: 'secondary',

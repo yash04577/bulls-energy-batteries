@@ -269,7 +269,7 @@ function BrowsePage() {
             />
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5">
                 {products.data.data.map((product, i) => (
                   <ProductCard key={product.id} product={product} priority={i < 6} />
                 ))}

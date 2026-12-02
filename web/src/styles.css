@@ -21,11 +21,66 @@
   * {
     @apply border-border outline-ring/50;
   }
+
+  /*
+   * Tailwind v4's preflight sets `cursor: default` on buttons, so every button
+   * in the app showed an arrow instead of a hand. Restore the pointer here,
+   * once, for everything that is actually clickable — including the Radix
+   * primitives, which render divs with an ARIA role rather than a <button>.
+   */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='menuitem'],
+  [role='menuitemcheckbox'],
+  [role='menuitemradio'],
+  [role='option'],
+  [role='tab'],
+  [role='switch'],
+  [role='checkbox']:not([aria-disabled='true']),
+  [role='radio']:not([aria-disabled='true']),
+  a[href],
+  label[for],
+  summary,
+  select:not(:disabled),
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  input[type='range']:not(:disabled),
+  input[type='color']:not(:disabled),
+  input[type='submit']:not(:disabled),
+  input[type='reset']:not(:disabled),
+  input[type='button']:not(:disabled),
+  input[type='file']:not(:disabled)::file-selector-button {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled='true'],
+  select:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Headings carry the brand's tighter, more confident setting. */
+  h1,
+  h2,
+  h3 {
+    @apply tracking-tight;
+  }
+
+  /* Images never stretch out of shape when a container is an odd ratio. */
+  img {
+    @apply max-w-full;
+  }
 }
 
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: 'Geist Variable', sans-serif;
+  --color-brand-gold: var(--brand-gold);
+  --color-brand-gold-foreground: var(--brand-gold-foreground);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-ink-foreground: var(--brand-ink-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -136,28 +191,54 @@
 }
 
 /*
- * Brand accent.
+ * Brand accent — taken from the Bull's Energy badge.
  *
  * The palette stays neutral (shadcn's `neutral` base) and everything
- * expressive comes from a single accent: a charged emerald green, which suits
- * a battery store and keeps enough contrast for white text on top.
+ * expressive comes from the logo's three colours: a scarlet red as the single
+ * accent, a gold used sparingly for emphasis, and the near-black navy the
+ * badge sits on, which becomes the dark surface behind the hero and footer.
  *
  * Overriding `--primary` rather than adding a new token means every component
  * that already uses `bg-primary` / `text-primary` picks it up automatically.
+ *
+ * `--primary` is held at L=0.52 rather than the brighter red of the artwork:
+ * that is the point where white body text on top still clears WCAG AA, and
+ * buttons carry small labels.
  */
 :root {
-  --primary: oklch(0.596 0.145 163.225);
-  --primary-foreground: oklch(0.985 0 0);
-  --ring: oklch(0.596 0.145 163.225);
-  --sidebar-primary: oklch(0.596 0.145 163.225);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.52 0.206 27.5);
+  --primary-foreground: oklch(0.99 0 0);
+  --ring: oklch(0.52 0.206 27.5);
+  --sidebar-primary: oklch(0.52 0.206 27.5);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+
+  --brand-gold: oklch(0.78 0.128 83);
+  --brand-gold-foreground: oklch(0.21 0.02 255);
+  --brand-ink: oklch(0.21 0.019 255);
+  --brand-ink-foreground: oklch(0.97 0.004 255);
+
+  /*
+   * Positive states need their own colour now that the accent is red:
+   * "In stock" and "Paid" in brand red read as failures, and `destructive`
+   * red would then be indistinguishable from a successful order.
+   */
+  --success: oklch(0.55 0.13 158);
+  --success-foreground: oklch(0.99 0 0);
 }
 
 .dark {
   /* Lifted for contrast against the dark surface. */
-  --primary: oklch(0.696 0.17 162.48);
-  --primary-foreground: oklch(0.18 0.02 163);
-  --ring: oklch(0.696 0.17 162.48);
-  --sidebar-primary: oklch(0.696 0.17 162.48);
-  --sidebar-primary-foreground: oklch(0.18 0.02 163);
+  --primary: oklch(0.625 0.206 26);
+  --primary-foreground: oklch(0.99 0 0);
+  --ring: oklch(0.625 0.206 26);
+  --sidebar-primary: oklch(0.625 0.206 26);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+
+  --brand-gold: oklch(0.82 0.124 84);
+  --brand-gold-foreground: oklch(0.19 0.018 255);
+  --brand-ink: oklch(0.17 0.016 255);
+  --brand-ink-foreground: oklch(0.97 0.004 255);
+
+  --success: oklch(0.68 0.15 160);
+  --success-foreground: oklch(0.19 0.02 160);
 }

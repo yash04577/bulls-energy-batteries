@@ -10,7 +10,7 @@ const ICONS: Record<ToastVariant, typeof Info> = {
 
 const ICON_STYLES: Record<ToastVariant, string> = {
   default: 'text-muted-foreground',
-  success: 'text-primary',
+  success: 'text-success',
   error: 'text-destructive',
 }
 

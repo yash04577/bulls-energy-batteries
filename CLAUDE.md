@@ -67,6 +67,7 @@ Login, Product CRUD (with image upload), User listing, Order listing (with statu
 - Because of this, **SSR only for public pages** (landing, browse, product detail, static pages). Authenticated pages (cart checkout, profile, orders, admin) fetch on the client.
 - Roles: `user` and `admin`. A role guard middleware protects `/admin/*` routes on the API. Route guards on the frontend are only for UX, never for security.
 - Passwords hashed with bcrypt (cost 10+). Forgot password uses a random token, stored hashed, expires in 30 minutes, single use.
+- **Signup requires an emailed OTP.** `POST /auth/signup` creates nothing — it writes a `PendingSignup` (bcrypt-hashed 6-digit code, bcrypt-hashed password) and emails the code; `POST /auth/verify-email` is the only place a `User` is created. There is deliberately no `emailVerified` flag: an unverified address never becomes an account, so no other route has to check one. Code lives 10 minutes, 5 wrong attempts burn it, resend is capped at 5 with a 60s cooldown.
 
 ### Money
 - **All prices are whole integer rupees** (₹499 = 499) everywhere: DB, API, frontend state, URLs. Format for display via one helper `formatPrice()`.
@@ -106,6 +107,7 @@ Flow:
 - **Order:** user, items[] (snapshot), amount, currency, address (snapshot), status, razorpayOrderId, razorpayPaymentId?, paidAt?, webhookEventIds[] (for idempotency), createdAt.
 - **SupportMessage:** name, email, subject, message, user?, createdAt.
 - **ResetToken:** user, tokenHash, expiresAt, usedAt?.
+- **PendingSignup:** email (unique), name, passwordHash, phone?, codeHash, expiresAt, attempts, lastSentAt, resendCount. TTL-swept an hour past expiry.
 - Index: Product (slug, category, text index on name/description), Order (user, createdAt), User (email).
 
 ## 9. Code conventions
@@ -158,12 +160,18 @@ VITE_SITE_URL=http://localhost:3000
 
 ## 12. Current phase
 
-> **Phase: 3 (connect + deploy) — tasks 3.1–3.3 done, 3.4 half done** — update
-> this line manually at the start of each day.
+> **Phase 3 complete (dev-only scope).** — update this line manually at the
+> start of each day.
 >
-> Dev is deployed and verified at <https://dev.bullsenergylithium.com>;
-> production does not exist yet. `docs/PHASE-3-HANDOFF.md` is the handoff and
-> lists what is left. `docs/deploy.md` is the deployment checklist.
+> Dev is deployed and verified at <https://dev.bullsenergylithium.com>.
+> Production deployment is **deliberately deferred**, not treated as
+> unfinished Phase 3 work — likely to be folded into Phase 5 go-live instead
+> of done as a separate step. `docs/PHASE-3-HANDOFF.md` is the handoff and
+> lists what's deferred and open. `docs/deploy.md` is the deployment checklist
+> for whenever production happens.
+>
+> Next up: **Phase 4** (fixes and failure cases, `PROMPTS.md` DAY 4) — not
+> started. Testing runs against dev (see `docs/PHASE-3-HANDOFF.md` §5).
 >
 > Earlier handoffs still describe their own layers: `docs/PROGRESS.md` for the
 > web app's structure, `docs/PHASE-2-HANDOFF.md` for the API.
