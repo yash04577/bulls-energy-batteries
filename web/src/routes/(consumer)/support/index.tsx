@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2, MailCheck } from 'lucide-react'
+import { Loader2, Mail, MailCheck, Phone } from 'lucide-react'
 import { supportMessageRequestSchema, type SupportMessageRequest } from '@store/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,6 +17,7 @@ import { FormError, FormField, FormSuccess } from '@/components/FormField'
 import { useAuth } from '@/hooks/use-auth'
 import { supportService } from '@/services'
 import { errorMessage } from '@/lib/api-error'
+import { BUSINESS_HOURS, PHONES, SUPPORT_EMAIL, SUPPORT_EMAIL_HREF } from '@/lib/business'
 import { canonical, seo } from '@/lib/seo'
 
 export const Route = createFileRoute('/(consumer)/support/')({
@@ -43,7 +44,7 @@ const FAQS = [
   },
   {
     q: 'How are lithium cells shipped?',
-    a: 'Cells ship by surface transport in accordance with Indian regulations for lithium batteries. They travel at a partial state of charge, which is normal and safe — charge them fully before first use. Air shipping is not available for cells.',
+    a: 'Cells ship by surface transport in accordance with Indian regulations for lithium batteries. They travel at a partial state of charge, which is normal and safe. Charge them fully before first use. Air shipping is not available for cells.',
   },
   {
     q: 'How long does delivery take?',
@@ -52,6 +53,22 @@ const FAQS = [
   {
     q: 'Which charger do I need for my pack?',
     a: 'Match the charger to your pack voltage and chemistry: a 13S Li-ion pack needs a 54.6V charger, a 10S pack needs 42V, and a 4S LiFePO4 bank needs 14.6V. Using a Li-ion charger on LiFePO4 will overcharge it. Ask us if you are unsure.',
+  },
+  {
+    q: 'How can I pay, and is it safe?',
+    a: 'UPI, debit card, credit card, net banking or wallet, all through Razorpay. We never see or store your card number, UPI PIN, CVV or OTP; those stay inside Razorpay. Nobody from Bulls Energy will ever phone you for an OTP or a PIN. We do not take cash on delivery or transfers to a personal account.',
+  },
+  {
+    q: 'Money left my account but there is no order. What now?',
+    a: 'The payment did not reach us, so no order was created and your bank reverses the amount automatically, normally within 5 to 7 working days. You do not need to do anything. If it has not come back by then, send us the date, amount and bank reference and we will trace it with Razorpay.',
+  },
+  {
+    q: 'How long does a refund take?',
+    a: 'We initiate approved refunds within 1 to 3 working days, and Razorpay credits the original payment method within a further 5 to 7 working days depending on your bank. You get an email with a refund reference when we start it. The Refund & Cancellation Policy has the timeline for each case.',
+  },
+  {
+    q: 'Do you charge for delivery?',
+    a: 'No. There is no delivery charge, handling fee or payment surcharge. The total you see at checkout is the sum of your items and is exactly what you pay.',
   },
   {
     q: 'What is your returns policy?',
@@ -94,7 +111,7 @@ function SupportPage() {
       <header>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Support</h1>
         <p className="text-muted-foreground mt-2 max-w-prose text-sm">
-          Questions about a product, a build or an order — send us a message and we will usually
+          Questions about a product, a build or an order? Send us a message and we will usually
           reply within one working day. Our contact details are on the{' '}
           <Link to="/contact" className="text-primary hover:underline">
             contact page
@@ -102,6 +119,29 @@ function SupportPage() {
           .
         </p>
       </header>
+
+      <div className="mt-6 flex flex-wrap gap-3">
+        {PHONES.map((phone) => (
+          <a
+            key={phone.href}
+            href={phone.href}
+            className="hover:border-primary hover:bg-muted/40 inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors"
+          >
+            <Phone className="text-primary size-4 shrink-0" />
+            {phone.display}
+          </a>
+        ))}
+        <a
+          href={SUPPORT_EMAIL_HREF}
+          className="hover:border-primary hover:bg-muted/40 inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors"
+        >
+          <Mail className="text-primary size-4 shrink-0" />
+          <span className="break-all">{SUPPORT_EMAIL}</span>
+        </a>
+        <span className="text-muted-foreground inline-flex items-center px-1 py-2 text-sm">
+          {BUSINESS_HOURS}
+        </span>
+      </div>
 
       <div className="mt-10 grid gap-12 lg:grid-cols-2 lg:gap-16">
         <section aria-labelledby="contact-heading">

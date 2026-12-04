@@ -1,49 +1,37 @@
 import type { ReactNode } from 'react'
-import { AlertTriangle } from 'lucide-react'
+import { POLICY_UPDATED } from '@/lib/business'
 
 /**
  * Shared chrome for the policy pages.
  *
- * Razorpay reviews Terms, Privacy, Refund/Cancellation, Shipping and Contact
- * before activating live mode, so these pages must exist and must describe how
- * this business actually operates. The placeholder text below is a starting
- * point written for *this* store — it still has to be replaced with real,
- * reviewed copy before going live, which is what the banner is for.
+ * Razorpay reads Terms, Privacy, Refund/Cancellation, Shipping, About and
+ * Contact during activation, so each one carries a visible "last updated"
+ * date. A policy with no date reads as unmaintained, and the date is also
+ * what tells a customer which version applied to their order.
  */
 export function LegalPage({
   title,
-  updated = 'Not yet published',
-  /** Pass custom text, or `false` on a page whose content is already real. */
-  notice,
+  intro,
+  updated = POLICY_UPDATED,
   children,
 }: {
   title: string
+  /** One or two sentences under the heading, before the first section. */
+  intro?: ReactNode
+  /** Override only for a page revised on its own schedule. */
   updated?: string
-  notice?: ReactNode | false
   children: ReactNode
 }) {
   return (
     <div className="mx-auto max-w-3xl">
-      {notice === false ? null : (
-        <div
-          role="note"
-          className="border-destructive/30 bg-destructive/5 text-destructive mb-8 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm"
-        >
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          <p>
-            {notice ?? (
-              <>
-                <strong>TODO: replace with real policy.</strong> This is placeholder text. Have it
-                reviewed and replaced with your actual terms before enabling live payments —
-                Razorpay checks these pages during activation.
-              </>
-            )}
-          </p>
-        </div>
-      )}
-
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
       <p className="text-muted-foreground mt-2 text-sm">Last updated: {updated}</p>
+
+      {intro ? (
+        <div className="text-muted-foreground mt-6 flex flex-col gap-3 text-sm leading-relaxed">
+          {intro}
+        </div>
+      ) : null}
 
       <div className="mt-8 flex flex-col gap-8">{children}</div>
     </div>

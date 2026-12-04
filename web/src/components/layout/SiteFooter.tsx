@@ -1,9 +1,17 @@
 import { Link } from '@tanstack/react-router'
-import { Clock, MapPin, Phone } from 'lucide-react'
-import { BUSINESS_HOURS, MAPS_URL, PHONES } from '@/lib/contact'
+import { Clock, Mail, MapPin, Phone } from 'lucide-react'
+import {
+  BUSINESS_HOURS,
+  LEGAL_NAME,
+  MAPS_URL,
+  PHONES,
+  SUPPORT_EMAIL,
+  SUPPORT_EMAIL_HREF,
+} from '@/lib/business'
 import { Logo } from './Logo'
 
 const POLICY_LINKS = [
+  { to: '/about', label: 'About us' },
   { to: '/terms', label: 'Terms & Conditions' },
   { to: '/privacy', label: 'Privacy Policy' },
   { to: '/refund-policy', label: 'Refund & Cancellation' },
@@ -66,6 +74,12 @@ export function SiteFooter() {
             Get in touch
           </h2>
           <ul className="mt-4 flex flex-col gap-3">
+            <li>
+              <a href={SUPPORT_EMAIL_HREF} className={linkClass}>
+                <Mail className="text-primary size-4 shrink-0" />
+                <span className="break-all">{SUPPORT_EMAIL}</span>
+              </a>
+            </li>
             {PHONES.map((phone) => (
               <li key={phone.href}>
                 <a href={phone.href} className={linkClass}>
@@ -90,7 +104,9 @@ export function SiteFooter() {
 
       <div className="bg-brand-ink text-brand-ink-foreground">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <p>&copy; {new Date().getFullYear()} Bulls Energy. All rights reserved.</p>
+          <p>
+            &copy; {new Date().getFullYear()} {LEGAL_NAME}. All rights reserved.
+          </p>
           <p className="text-brand-ink-foreground/70">Prices in INR, inclusive of taxes.</p>
         </div>
       </div>

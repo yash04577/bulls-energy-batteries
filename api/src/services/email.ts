@@ -147,8 +147,13 @@ export function logUndeliverableSignupCode(email: string, code: string): void {
 }
 
 /**
- * Forwards a contact form submission to the shop's own address. `EMAIL_FROM`
- * is both sender and recipient — the MVP has no separate support inbox.
+ * Forwards a contact form submission to the shop's support inbox.
+ *
+ * Delivers to `SUPPORT_EMAIL`, falling back to `EMAIL_FROM`. The two are
+ * usually different addresses: `EMAIL_FROM` must sit on a Resend-verified
+ * domain in order to *send*, which says nothing about whether that domain
+ * can *receive*. Pointing this at a mailbox somebody actually opens (a
+ * plain Gmail is fine) is what keeps support messages from vanishing.
  *
  * `replyTo` is what makes this useful: hitting reply in the mail client
  * answers the customer rather than the shop.
@@ -160,21 +165,22 @@ export async function sendSupportMessageEmail(options: {
   message: string
   userId?: string
 }): Promise<void> {
-  if (!env.EMAIL_FROM) {
-    logger.warn({ subject: options.subject }, 'Support message not forwarded: EMAIL_FROM is unset')
+  const inbox = env.SUPPORT_EMAIL ?? env.EMAIL_FROM
+  if (!inbox) {
+    logger.warn(
+      { subject: options.subject },
+      'Support message not forwarded: set SUPPORT_EMAIL (or EMAIL_FROM)',
+    )
     return
   }
 
   const account = options.userId ? `Signed in (user ${options.userId})` : 'Not signed in'
 
   await sendEmail({
-    to: env.EMAIL_FROM,
+    to: inbox,
     replyTo: options.email,
     subject: `Support: ${options.subject}`,
-    text:
-      `From: ${options.name} <${options.email}>\n` +
-      `${account}\n\n` +
-      `${options.message}\n`,
+    text: `From: ${options.name} <${options.email}>\n` + `${account}\n\n` + `${options.message}\n`,
     html:
       `<p><strong>From:</strong> ${escapeHtml(options.name)} ` +
       `&lt;${escapeHtml(options.email)}&gt;<br>${escapeHtml(account)}</p>` +
