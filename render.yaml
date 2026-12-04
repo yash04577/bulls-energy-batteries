@@ -59,6 +59,11 @@ services:
         sync: false
       - key: EMAIL_FROM
         sync: false
+      # Inbox support-form messages are delivered to. EMAIL_FROM only has to be
+      # a Resend-verified *sender*, which does not mean anything receives there,
+      # so this is usually an ordinary mailbox. Falls back to EMAIL_FROM.
+      - key: SUPPORT_EMAIL
+        sync: false
       - key: RAZORPAY_KEY_ID
         sync: false
       - key: RAZORPAY_KEY_SECRET
@@ -112,6 +117,11 @@ services:
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM
+        sync: false
+      # Inbox support-form messages are delivered to. EMAIL_FROM only has to be
+      # a Resend-verified *sender*, which does not mean anything receives there,
+      # so this is usually an ordinary mailbox. Falls back to EMAIL_FROM.
+      - key: SUPPORT_EMAIL
         sync: false
       - key: RAZORPAY_KEY_ID
         sync: false
