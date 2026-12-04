@@ -21,7 +21,9 @@ const isTestEnv = process.env.NODE_ENV === 'test'
 function requiredUnlessTest(testFallback: string, minLength = 1) {
   return isTestEnv
     ? z.string().min(1).default(testFallback)
-    : z.string().min(minLength, `must be set (at least ${minLength} characters) — see api/.env.example`)
+    : z
+        .string()
+        .min(minLength, `must be set (at least ${minLength} characters) — see api/.env.example`)
 }
 
 const envSchema = z.object({
@@ -55,6 +57,16 @@ const envSchema = z.object({
 
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
+
+  /**
+   * Where support-form messages are delivered. Separate from `EMAIL_FROM`
+   * because sending and receiving are different problems: `EMAIL_FROM` has to
+   * be an address on a domain verified with Resend, which does not mean
+   * anything is configured to *receive* mail there. This can be any working
+   * inbox, a plain Gmail included. Falls back to `EMAIL_FROM` so existing
+   * deployments keep their current behaviour.
+   */
+  SUPPORT_EMAIL: z.string().optional(),
 
   /**
    * Razorpay. Required: the checkout flow is the point of the app, and an
@@ -137,13 +149,7 @@ export const webOrigins = env.WEB_ORIGIN.split(',')
  * These are public suffixes: anyone can get a hostname under them, so
  * matching on them is the same as allowing `*`.
  */
-const TOO_BROAD_SUFFIXES = [
-  'workers.dev',
-  'pages.dev',
-  'vercel.app',
-  'netlify.app',
-  'onrender.com',
-]
+const TOO_BROAD_SUFFIXES = ['workers.dev', 'pages.dev', 'vercel.app', 'netlify.app', 'onrender.com']
 
 /**
  * A host suffix for preview deployments, or null.
