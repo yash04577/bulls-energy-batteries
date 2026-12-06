@@ -4,8 +4,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2 } from 'lucide-react'
 import { z } from 'zod'
 import {
+  DEFAULT_GST_RATE,
+  DEFAULT_HSN_CODE,
+  GST_RATES,
+  hsnCodeSchema,
   slugSchema,
   type CreateProductRequest,
+  type GstRate,
   type Product,
   type ProductImage,
 } from '@store/shared'
@@ -42,6 +47,12 @@ const productFormSchema = z
     priceRupees: amountField('Price').refine((v) => v !== '', 'Price is required'),
     compareAtPriceRupees: amountField('Compare-at price'),
     category: z.string().trim().min(1, 'Category is required').max(80),
+    hsnCode: hsnCodeSchema,
+    /** A select, so it arrives as a string and is narrowed back on submit. */
+    gstRate: z.string().refine(
+      (value) => (GST_RATES as readonly number[]).includes(Number(value)),
+      'Choose a GST rate',
+    ),
     inStock: z.boolean(),
     isActive: z.boolean(),
   })
@@ -107,6 +118,8 @@ export function ProductForm({
       priceRupees: rupees(product?.price),
       compareAtPriceRupees: rupees(product?.compareAtPrice),
       category: product?.category ?? '',
+      hsnCode: product?.hsnCode ?? DEFAULT_HSN_CODE,
+      gstRate: String(product?.gstRate ?? DEFAULT_GST_RATE),
       inStock: product?.inStock ?? true,
       isActive: product?.isActive ?? true,
     },
@@ -116,6 +129,7 @@ export function ProductForm({
   // `useWatch` rather than `watch()`: the latter returns a fresh function the
   // React Compiler cannot memoize, which it flags as a stale-UI risk.
   const priceValue = useWatch({ control, name: 'priceRupees' })
+  const gstRateValue = useWatch({ control, name: 'gstRate' })
   const inStock = useWatch({ control, name: 'inStock' })
   const isActive = useWatch({ control, name: 'isActive' })
 
@@ -131,6 +145,8 @@ export function ProductForm({
           ? { compareAtPrice: toRupees(values.compareAtPriceRupees) }
           : {}),
         category: values.category,
+        hsnCode: values.hsnCode,
+        gstRate: Number(values.gstRate) as GstRate,
         images,
         inStock: values.inStock,
         isActive: values.isActive,
@@ -219,6 +235,52 @@ export function ProductForm({
             inputMode="decimal"
             {...register('compareAtPriceRupees')}
           />
+        </FormField>
+      </div>
+
+      {/*
+        Prices are net of GST, which is the single most consequential thing on
+        this form: tax is added on top at checkout, so a price typed as if it
+        were the shelf price undercharges by the rate below.
+      */}
+      <p className="text-muted-foreground -mt-2 text-xs">
+        Prices exclude GST.{' '}
+        {priceValue && Number(priceValue) > 0 && gstRateValue
+          ? `A customer pays ${formatPrice(
+              Math.round(toRupees(priceValue) * (1 + Number(gstRateValue) / 100)),
+            )} for one.`
+          : 'GST is added on top at checkout.'}
+      </p>
+
+      <Separator />
+
+      <div className="grid gap-6 sm:grid-cols-2">
+        <FormField
+          label="HSN code"
+          name="hsnCode"
+          error={errors.hsnCode?.message}
+          hint="Printed on every tax invoice. 4, 6 or 8 digits."
+        >
+          <Input id="hsnCode" inputMode="numeric" {...register('hsnCode')} />
+        </FormField>
+
+        <FormField
+          label="GST rate"
+          name="gstRate"
+          error={errors.gstRate?.message}
+          hint="Lithium cells and packs are 18%."
+        >
+          <select
+            id="gstRate"
+            className="border-input bg-background ring-offset-background focus-visible:ring-ring h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+            {...register('gstRate')}
+          >
+            {GST_RATES.map((rate) => (
+              <option key={rate} value={rate}>
+                {rate}%
+              </option>
+            ))}
+          </select>
         </FormField>
       </div>
 

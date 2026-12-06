@@ -1,4 +1,4 @@
-import type { Product } from '@store/shared'
+import type { GstRate, Product } from '@store/shared'
 import { daysAgo, productId } from './ids'
 
 /**
@@ -265,6 +265,20 @@ function imagesFor(slug: string, count: number) {
   }))
 }
 
+/**
+ * Tariff heading per category, mirroring `api/src/scripts/product-seed-data.ts`
+ * so the mocks and the seeded database classify the same product the same way.
+ */
+const CATEGORY_TAX: Record<
+  (typeof MOCK_CATEGORIES)[number],
+  { hsnCode: string; gstRate: GstRate }
+> = {
+  'Lithium Cells': { hsnCode: '85076000', gstRate: 18 },
+  'Battery Packs': { hsnCode: '85076000', gstRate: 18 },
+  Chargers: { hsnCode: '85044090', gstRate: 18 },
+  'BMS & Accessories': { hsnCode: '85371000', gstRate: 18 },
+}
+
 export const mockProducts: Product[] = SEEDS.map((seed, i) => ({
   id: productId(i + 1),
   name: seed.name,
@@ -273,6 +287,8 @@ export const mockProducts: Product[] = SEEDS.map((seed, i) => ({
   price: seed.price,
   ...(seed.compareAtPrice === undefined ? {} : { compareAtPrice: seed.compareAtPrice }),
   category: seed.category,
+  hsnCode: CATEGORY_TAX[seed.category].hsnCode,
+  gstRate: CATEGORY_TAX[seed.category].gstRate,
   images: imagesFor(seed.slug, seed.imageCount ?? 1),
   inStock: seed.inStock ?? true,
   isActive: seed.isActive ?? true,

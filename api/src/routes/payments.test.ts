@@ -12,6 +12,7 @@ import {
   createTestProduct,
   createTestUser,
   TEST_ADDRESS,
+  TEST_ADDRESS_SAME_STATE,
 } from '../test/helpers'
 
 /**
@@ -113,25 +114,114 @@ describe('POST /orders', () => {
         address: TEST_ADDRESS,
       })
 
+    // Prices exclude GST, so the charged total is the net ₹1,497 plus 18%
+    // (₹269.46), rounded to a whole rupee: ₹1,766.
     expect(response.status).toBe(201)
     expect(response.body.data).toMatchObject({
-      amount: 1497,
+      amount: 1766,
       currency: 'INR',
       razorpayOrderId: 'order_RZPTEST000001',
       keyId: env.RAZORPAY_KEY_ID,
     })
 
     const stored = await OrderModel.findById(response.body.data.orderId)
-    expect(stored).toMatchObject({ amount: 1497, status: 'pending' })
+    expect(stored).toMatchObject({ amount: 1766, status: 'pending' })
     expect(stored?.user.toString()).toBe(user._id.toString())
     expect(stored?.items[0]).toMatchObject({ name: 'Cell', price: 499, quantity: 3 })
 
-    // Razorpay is asked for the same amount, with our order id as the receipt.
-    // Razorpay is asked for the rupee total; the service converts to paise.
+    // Karnataka is not the seller's state, so this is an inter-state supply.
+    expect(stored?.tax).toMatchObject({
+      subtotal: 1497,
+      taxKind: 'inter_state',
+      placeOfSupply: '29',
+      taxPaise: 26_946,
+      igstPaise: 26_946,
+      cgstPaise: 0,
+      sgstPaise: 0,
+      // 1497.00 + 269.46 = 1766.46, so 46 paise come *off* to reach ₹1,766.
+      roundOffPaise: -46,
+    })
+
+    // The round-off is not a fudge: the parts add up to the charged total.
+    expect(
+      stored!.tax!.subtotal * 100 + stored!.tax!.taxPaise + stored!.tax!.roundOffPaise,
+    ).toBe(stored!.amount * 100)
+
+    // Razorpay is asked for the gross total — the figure the customer pays.
     expect(gateway.created[0]).toEqual({
-      amountInRupees: 1497,
+      amountInRupees: 1766,
       receipt: response.body.data.orderId,
     })
+  })
+
+  it('splits tax as CGST and SGST when the supply is within the state', async () => {
+    const { token } = await createTestUser()
+    const product = await createTestProduct({ price: 1000 })
+
+    const response = await request(app)
+      .post('/orders')
+      .set('Authorization', bearer(token))
+      .send({
+        items: [{ productId: product._id.toString(), quantity: 1 }],
+        address: TEST_ADDRESS_SAME_STATE,
+      })
+
+    expect(response.status).toBe(201)
+    expect(response.body.data.amount).toBe(1180)
+
+    const stored = await OrderModel.findById(response.body.data.orderId)
+    expect(stored?.tax).toMatchObject({
+      taxKind: 'intra_state',
+      placeOfSupply: '05',
+      taxPaise: 18_000,
+      cgstPaise: 9_000,
+      sgstPaise: 9_000,
+      igstPaise: 0,
+      roundOffPaise: 0,
+    })
+  })
+
+  it('taxes each line at its own rate', async () => {
+    const { token } = await createTestUser()
+    const standard = await createTestProduct({ price: 1000, gstRate: 18 })
+    const reduced = await createTestProduct({ price: 1000, gstRate: 5 })
+
+    const response = await request(app)
+      .post('/orders')
+      .set('Authorization', bearer(token))
+      .send({
+        items: [
+          { productId: standard._id.toString(), quantity: 1 },
+          { productId: reduced._id.toString(), quantity: 1 },
+        ],
+        address: TEST_ADDRESS,
+      })
+
+    expect(response.status).toBe(201)
+    // 180 + 50 on a net 2000.
+    expect(response.body.data.amount).toBe(2230)
+
+    const stored = await OrderModel.findById(response.body.data.orderId)
+    expect(stored?.items.map((item) => item.taxPaise)).toEqual([18_000, 5_000])
+    expect(stored?.tax?.taxPaise).toBe(23_000)
+  })
+
+  it('refuses an address whose state is not an Indian state', async () => {
+    const { token } = await createTestUser()
+    const product = await createTestProduct()
+
+    const response = await request(app)
+      .post('/orders')
+      .set('Authorization', bearer(token))
+      .send({
+        items: [{ productId: product._id.toString(), quantity: 1 }],
+        address: { ...TEST_ADDRESS, state: 'Lower Wolfram' },
+      })
+
+    // Place of supply decides the tax split, so an unidentifiable state is a
+    // validation failure rather than something to guess at.
+    expect(response.status).toBe(400)
+    expect(response.body.error.code).toBe('VALIDATION_ERROR')
   })
 
   it('ignores a price and total sent by the client', async () => {
@@ -150,10 +240,11 @@ describe('POST /orders', () => {
       })
 
     expect(response.status).toBe(201)
-    expect(response.body.data.amount).toBe(499)
+    // The server's own figure: ₹499 net, plus 18% GST, rounded.
+    expect(response.body.data.amount).toBe(589)
 
     const stored = await OrderModel.findById(response.body.data.orderId)
-    expect(stored?.amount).toBe(499)
+    expect(stored?.amount).toBe(589)
     expect(stored?.items[0].price).toBe(499)
   })
 
@@ -173,7 +264,8 @@ describe('POST /orders', () => {
         address: TEST_ADDRESS,
       })
 
-    expect(response.body.data.amount).toBe(499 * 2 + 100 * 3)
+    // Net ₹1,298, plus 18% (₹233.64), rounded to ₹1,532.
+    expect(response.body.data.amount).toBe(1532)
   })
 
   it('refuses an out-of-stock product', async () => {

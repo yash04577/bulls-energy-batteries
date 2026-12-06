@@ -1,10 +1,11 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { AlertTriangle, ShoppingCart, Trash2 } from 'lucide-react'
+import type { ComputedOrderTax } from '@store/shared'
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
 import { EmptyState } from '@/components/EmptyState'
 import { ErrorState } from '@/components/ErrorState'
 import { ListSkeleton } from '@/components/Skeletons'
+import { OrderTotals } from '@/components/OrderTotals'
 import { QuantityStepper } from '@/components/QuantityStepper'
 import { useCart, useCartLines, type CartLine } from '@/hooks/use-cart'
 import { formatPrice } from '@/lib/format'
@@ -23,7 +24,7 @@ export const Route = createFileRoute('/(consumer)/cart/')({
 
 function CartPage() {
   const { update, remove } = useCart()
-  const { lines, missing, amount, unavailable, isLoading, isError } = useCartLines()
+  const { lines, missing, tax, amount, unavailable, isLoading, isError } = useCartLines()
 
   if (isLoading) {
     return (
@@ -103,7 +104,12 @@ function CartPage() {
           ))}
         </ul>
 
-        <OrderSummary amount={amount} itemCount={itemCount} blocked={unavailable.length > 0} />
+        <OrderSummary
+          tax={tax}
+          amount={amount}
+          itemCount={itemCount}
+          blocked={unavailable.length > 0}
+        />
       </div>
     </div>
   )
@@ -196,10 +202,12 @@ function CartRow({
 }
 
 function OrderSummary({
+  tax,
   amount,
   itemCount,
   blocked,
 }: {
+  tax: ComputedOrderTax
   amount: number
   itemCount: number
   blocked: boolean
@@ -208,24 +216,19 @@ function OrderSummary({
     <aside className="rounded-xl border p-5 lg:sticky lg:top-24">
       <h2 className="text-sm font-medium">Order summary</h2>
 
-      <dl className="mt-4 flex flex-col gap-2 text-sm">
-        <div className="flex justify-between">
-          <dt className="text-muted-foreground">Items ({itemCount})</dt>
-          <dd className="tabular-nums">{formatPrice(amount)}</dd>
-        </div>
-        <div className="flex justify-between">
-          <dt className="text-muted-foreground">Delivery</dt>
-          <dd className="text-muted-foreground">Arranged after checkout</dd>
-        </div>
-      </dl>
-
-      <Separator className="my-4" />
-
-      <div className="flex items-baseline justify-between">
-        <span className="font-medium">Total</span>
-        <span className="text-lg font-semibold tabular-nums">{formatPrice(amount)}</span>
+      <div className="mt-4">
+        {/*
+          No CGST/SGST split here: which one applies depends on the delivery
+          address, which has not been given yet. The total is the same either
+          way, so the figure the customer plans around is already final.
+        */}
+        <OrderTotals
+          tax={tax}
+          amount={amount}
+          splitTax={false}
+          subtotalLabel={`Items (${itemCount}), excl. GST`}
+        />
       </div>
-      <p className="text-muted-foreground mt-1 text-xs">Inclusive of all taxes.</p>
 
       <Button asChild={!blocked} size="lg" className="mt-5 w-full" disabled={blocked}>
         {blocked ? <span>Remove unavailable items</span> : <Link to="/checkout">Checkout</Link>}

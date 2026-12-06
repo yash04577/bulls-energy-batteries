@@ -1,4 +1,4 @@
-import type { CreateProductRequest } from '@store/shared'
+import { DEFAULT_GST_RATE, type CreateProductRequest, type GstRate } from '@store/shared'
 
 /**
  * The seed catalogue: 24 products across 4 categories.
@@ -21,6 +21,24 @@ export const SEED_CATEGORIES = [
   'Chargers',
   'BMS & Accessories',
 ] as const
+
+/**
+ * The tariff heading each category is classified under, for the invoice.
+ *
+ * Everything here is taxed at 18%, but the headings differ — cells and packs
+ * are lithium-ion accumulators, a charger is a static converter, and a BMS is
+ * a switching board. The rate is per-product in the model precisely so this
+ * does not have to stay true forever.
+ */
+const CATEGORY_TAX: Record<
+  (typeof SEED_CATEGORIES)[number],
+  { hsnCode: string; gstRate: GstRate }
+> = {
+  'Lithium Cells': { hsnCode: '85076000', gstRate: DEFAULT_GST_RATE },
+  'Battery Packs': { hsnCode: '85076000', gstRate: DEFAULT_GST_RATE },
+  Chargers: { hsnCode: '85044090', gstRate: DEFAULT_GST_RATE },
+  'BMS & Accessories': { hsnCode: '85371000', gstRate: DEFAULT_GST_RATE },
+}
 
 type Seed = {
   name: string
@@ -309,6 +327,8 @@ export function buildSeedProducts(now: Date = new Date()): SeedProduct[] {
     price: seed.price,
     ...(seed.compareAtPrice === undefined ? {} : { compareAtPrice: seed.compareAtPrice }),
     category: seed.category,
+    hsnCode: CATEGORY_TAX[seed.category].hsnCode,
+    gstRate: CATEGORY_TAX[seed.category].gstRate,
     images: imagesFor(seed.slug, seed.imageCount ?? 1),
     inStock: seed.inStock ?? true,
     isActive: seed.isActive ?? true,

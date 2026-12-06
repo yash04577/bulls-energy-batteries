@@ -72,9 +72,18 @@ Login, Product CRUD (with image upload), User listing, Order listing (with statu
 ### Money
 - **All prices are whole integer rupees** (₹499 = 499) everywhere: DB, API, frontend state, URLs. Format for display via one helper `formatPrice()`.
 - Integer, never a float: money held as a decimal drifts (`0.1 + 0.2 !== 0.3`). The cost is that a price cannot be ₹499.50 — only whole rupees. Forms round what a human types.
-- **Razorpay is the one exception, and it is not ours to make:** it takes amounts in paise. Multiply by 100 at the two Razorpay boundaries only — `createRazorpayOrder` on the API, and the Checkout modal options in `web/src/lib/razorpay.ts`. Nowhere else.
+- **Razorpay takes amounts in paise.** Multiply by 100 at the two Razorpay boundaries only — `createRazorpayOrder` on the API, and the Checkout modal options in `web/src/lib/razorpay.ts`. Nowhere else.
 - Currency is INR only.
-- **No shipping charge and no discounts in the MVP.** An order total is exactly the sum of its items; delivery is arranged manually outside the app.
+- **No shipping charge and no discounts in the MVP.** Delivery is arranged manually outside the app.
+
+### GST
+- Product prices are **net — exclusive of GST**. Tax is added on top at checkout, so an order's `amount` is *not* the sum of its lines: it is the net subtotal, plus GST, plus a round-off to a whole rupee. The "Round off" line is conventional on Indian invoices and is recorded, never hidden.
+- **Tax is the one thing held in paise**, because 18% of ₹499 is ₹89.82 and no amount of wishing makes that whole. `order.tax.*Paise` and `items[].taxPaise` are integer paise; everything else stays whole rupees. The invariant, asserted in tests: `subtotal × 100 + taxPaise + roundOffPaise === amount × 100`.
+- All of it is computed by **one function**, `computeOrderTax` in `shared/src/gst.ts`. The API calls it to charge; the cart and checkout call it to quote. They cannot disagree.
+- `hsnCode` and `gstRate` live per product (admin-editable, defaulting to 8507 60 00 at 18%) and are **snapshotted onto order items**, so reclassifying a product cannot restate an issued invoice.
+- Place of supply is the delivery address's state: the seller's own state (Uttarakhand, `05`) means CGST+SGST, anything else means IGST. This is why `address.state` is validated against a fixed list, not free text.
+- Invoice numbers are `BE/<FY>/<0001>`, sequential within the April–March financial year, allocated by an atomic counter (`Counter` model) the first time an order is marked paid. Allocated once, never reused, never recomputed. A gap is acceptable; a duplicate is not.
+- The invoice PDF is rendered **by the API** (`invoice-pdf.ts`, pdfkit) and downloaded from `GET /orders/:id/invoice`. Never by the browser: it is a record of what was charged. It is not emailed — download only.
 
 ### Cart
 - Cart lives in **localStorage** (items: `{ productId, quantity }`). No server-side cart in MVP.
@@ -88,6 +97,7 @@ Flow:
 3. On success the frontend calls `POST /payments/verify` with `razorpay_order_id`, `razorpay_payment_id`, `razorpay_signature`. Backend verifies the HMAC-SHA256 signature using the key secret (timing-safe compare), then marks the order `paid`.
 4. **Webhook** `POST /webhooks/razorpay` is the source of truth. Verify `X-Razorpay-Signature` against the **raw body** (use `express.raw` on this route only, before the JSON parser). Handle `payment.captured` / `order.paid`. Must be **idempotent**: processing the same event twice must not double-update the order. The webhook must be able to complete an order even if step 3 never happens.
 5. **No stock counts.** Availability is the boolean `inStock`, which the admin toggles by hand. It is checked at order creation and nothing is decremented when payment is confirmed, so there is no stock race to guard against.
+5a. **The GST tax invoice is issued inside `markOrderPaid`**, hanging off the one atomic transition that can only happen once — so the browser and the webhook cannot both number the same order. Issuing it can never throw: the money has already moved, and a numbering problem must not turn a successful payment into an error.
 6. Order items store a **snapshot** (name, price, image, quantity) so later product changes don't alter history.
 7. Order statuses: `pending → paid → shipped → delivered`, plus `cancelled`, `failed`, `refunded`. Admin can move paid orders forward; the allowed moves live in `ADMIN_ORDER_STATUS_TRANSITIONS` in `@store/shared`. Delivery is arranged **manually** outside the app, so `shipped`/`delivered` just record what the admin did. Refunds are done from the Razorpay dashboard for MVP.
 8. Always keep Razorpay in **test mode** (`rzp_test_` keys) until I explicitly say we go live.
@@ -103,8 +113,9 @@ Flow:
 ## 8. Data models (Mongoose)
 
 - **User:** name, email (unique, lowercase), passwordHash, role, phone?, addresses[], createdAt.
-- **Product:** name, slug (unique), description, price (whole rupees), compareAtPrice?, category (string), images[] (url + publicId), inStock (boolean), isActive, createdAt.
-- **Order:** user, items[] (snapshot), amount, currency, address (snapshot), status, razorpayOrderId, razorpayPaymentId?, paidAt?, webhookEventIds[] (for idempotency), createdAt.
+- **Product:** name, slug (unique), description, price (whole rupees, **excl. GST**), compareAtPrice?, hsnCode, gstRate, category (string), images[] (url + publicId), inStock (boolean), isActive, createdAt.
+- **Order:** user, items[] (snapshot, incl. hsnCode/gstRate/taxPaise), amount (gross, whole rupees), tax (subtotal, taxKind, placeOfSupply, cgst/sgst/igst/total/roundOff in paise), invoiceNumber?, invoiceDate?, currency, address (snapshot), status, razorpayOrderId, razorpayPaymentId?, paidAt?, webhookEventIds[] (for idempotency), createdAt.
+- **Counter:** _id (name, e.g. `invoice:26-27`), seq. Atomic `$inc`, for gapless invoice numbering.
 - **SupportMessage:** name, email, subject, message, user?, createdAt.
 - **ResetToken:** user, tokenHash, expiresAt, usedAt?.
 - **PendingSignup:** email (unique), name, passwordHash, phone?, codeHash, expiresAt, attempts, lastSentAt, resendCount. TTL-swept an hour past expiry.

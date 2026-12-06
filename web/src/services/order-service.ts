@@ -43,4 +43,15 @@ export const orderService = {
   async getPaymentHandoff(id: string): Promise<CreateOrderResponse> {
     return apiClient.get<CreateOrderResponse>(`/orders/${encodeURIComponent(id)}/payment`)
   },
+
+  /**
+   * GET /orders/:id/invoice — the GST tax invoice as a PDF.
+   *
+   * Returns the bytes rather than a URL: the route needs the bearer token, and
+   * a token in a query string would end up in logs and browser history.
+   * Answers `409 INVOICE_NOT_AVAILABLE` before the order has been paid for.
+   */
+  async downloadInvoice(id: string): Promise<Blob> {
+    return apiClient.getBlob(`/orders/${encodeURIComponent(id)}/invoice`)
+  },
 }

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { addressInputSchema, addressSnapshotSchema } from './address'
 import { cartItemSchema } from './cart'
 import { currencySchema, idSchema, isoDateSchema, rupeesSchema } from './common'
+import { gstRateSchema, hsnCodeSchema, taxKindSchema } from './gst'
 import { slugSchema } from './product'
 
 /* ------------------------------------------------------------------ */
@@ -56,24 +57,79 @@ export const orderItemSchema = z.object({
   productId: idSchema,
   name: z.string().min(1).max(140),
   slug: slugSchema,
-  /** Unit price in whole rupees, as it was when the order was placed. */
+  /**
+   * Unit price in whole rupees **excluding GST**, as it was when the order was
+   * placed.
+   */
   price: rupeesSchema,
   image: z.url().optional(),
   quantity: z.number().int().min(1),
+  /**
+   * The tariff heading and rate this line was taxed at, snapshotted with
+   * everything else. Reclassifying a product later must not restate an
+   * invoice that has already been issued (CLAUDE.md section 6.6).
+   */
+  hsnCode: hsnCodeSchema,
+  gstRate: gstRateSchema,
+  /** GST on this line, in paise. Held in paise because tax is not whole rupees. */
+  taxPaise: z.number().int().nonnegative(),
 })
 
 export type OrderItem = z.infer<typeof orderItemSchema>
+
+/**
+ * The tax position of an order, frozen when it was placed.
+ *
+ * Stored rather than recomputed: rates change, products get reclassified, and
+ * the business could move state. An invoice must say what was charged on the
+ * day it was charged, so every figure here is written once and read forever.
+ *
+ * All tax figures are in **paise**, because GST on a whole-rupee price is
+ * almost never a whole rupee. The charged `amount` stays a whole rupee and
+ * `roundOffPaise` carries the difference. See `gst.ts` for the full reasoning.
+ */
+export const orderTaxSchema = z.object({
+  /** Sum of the net lines, in whole rupees, before any tax. */
+  subtotal: rupeesSchema,
+  /** Whether this was taxed as CGST+SGST or as a single IGST. */
+  taxKind: taxKindSchema,
+  /** GST state code of the delivery address. */
+  placeOfSupply: z.string().regex(/^\d{2}$/),
+  /** Total GST in paise; always cgst + sgst + igst. */
+  taxPaise: z.number().int().nonnegative(),
+  cgstPaise: z.number().int().nonnegative(),
+  sgstPaise: z.number().int().nonnegative(),
+  igstPaise: z.number().int().nonnegative(),
+  /**
+   * Adjustment to a whole rupee, in paise. Between −49 and +50: an exact
+   * half-rupee rounds up, so +50 happens and −50 cannot.
+   */
+  roundOffPaise: z.number().int().min(-49).max(50),
+})
+
+export type OrderTax = z.infer<typeof orderTaxSchema>
 
 export const orderSchema = z.object({
   id: idSchema,
   userId: idSchema,
   items: z.array(orderItemSchema).min(1),
   /**
-   * Total charged, in whole rupees. Exactly the sum of item price × quantity —
-   * there is no shipping charge or discount in the MVP. Always computed by
-   * the server from DB prices, never taken from the client.
+   * Total charged, in whole rupees: the net subtotal, plus GST, plus the
+   * round-off. Always computed by the server from DB prices, never taken from
+   * the client.
    */
   amount: rupeesSchema,
+  /**
+   * How that total breaks down for tax. Optional only because orders placed
+   * before GST invoicing existed have none; everything placed since does.
+   */
+  tax: orderTaxSchema.optional(),
+  /**
+   * Sequential tax invoice number, e.g. `BE/26-27/0001`. Allocated once, when
+   * the order is first marked paid, and never reused or renumbered.
+   */
+  invoiceNumber: z.string().optional(),
+  invoiceDate: isoDateSchema.optional(),
   currency: currencySchema,
   address: addressSnapshotSchema,
   status: orderStatusSchema,

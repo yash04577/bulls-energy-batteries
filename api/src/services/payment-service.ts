@@ -2,6 +2,7 @@ import type { HydratedDocument, Types } from 'mongoose'
 import type { OrderStatus } from '@store/shared'
 import { logger } from '../config/logger'
 import { OrderModel, type OrderDoc } from '../models/order'
+import { issueInvoiceNumber } from './invoice-service'
 
 /**
  * The one place an order becomes paid.
@@ -103,7 +104,18 @@ export async function markOrderPaid(
       { orderId: updated._id.toString(), razorpayPaymentId, eventId },
       'Order marked paid',
     )
-    return { order: updated, changed: true }
+
+    /**
+     * The tax invoice is raised here, hanging off the one atomic transition
+     * that can only happen once — so the invoice number is allocated exactly
+     * once too, whether the browser or the webhook got here first.
+     *
+     * It cannot throw: see `issueInvoiceNumber`. The payment has already
+     * succeeded and nothing about numbering a document is allowed to undo it.
+     */
+    const invoiced = await issueInvoiceNumber(updated)
+
+    return { order: invoiced, changed: true }
   }
 
   // Nothing matched. Either the order does not exist, or it was not payable —

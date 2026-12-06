@@ -1,7 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import type { Order } from '@store/shared'
 import { Separator } from '@/components/ui/separator'
+import { InvoiceDownloadButton } from '@/components/InvoiceDownloadButton'
 import { OrderStatusBadge } from '@/components/OrderStatusBadge'
+import { OrderTotals } from '@/components/OrderTotals'
 import { formatDateTime, formatOrderRef, formatPrice } from '@/lib/format'
 
 /**
@@ -13,7 +15,14 @@ import { formatDateTime, formatOrderRef, formatPrice } from '@/lib/format'
  * product — so later price or name changes cannot rewrite history
  * (CLAUDE.md section 6.6).
  */
-export function OrderDetail({ order }: { order: Order }) {
+export function OrderDetail({
+  order,
+  /** Fetch the invoice through the admin route rather than the customer one. */
+  asAdmin = false,
+}: {
+  order: Order
+  asAdmin?: boolean
+}) {
   return (
     <div className="flex flex-col gap-6">
       <div className="rounded-xl border">
@@ -66,6 +75,7 @@ export function OrderDetail({ order }: { order: Order }) {
                 </Link>
                 <p className="text-muted-foreground text-xs">
                   {formatPrice(item.price)} × {item.quantity}
+                  {item.gstRate === undefined ? null : ` · GST ${item.gstRate}%`}
                 </p>
               </div>
               <p className="text-sm font-medium tabular-nums">
@@ -77,11 +87,23 @@ export function OrderDetail({ order }: { order: Order }) {
 
         <Separator />
 
-        <div className="flex items-baseline justify-between p-5">
-          <span className="font-medium">Total</span>
-          <span className="text-lg font-semibold tabular-nums">{formatPrice(order.amount)}</span>
+        <div className="p-5">
+          <OrderTotals tax={order.tax} amount={order.amount} />
         </div>
       </div>
+
+      {order.invoiceNumber ? (
+        <section className="bg-muted/40 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-5">
+          <div>
+            <h2 className="text-sm font-medium">Tax invoice</h2>
+            <p className="text-muted-foreground mt-0.5 text-sm">
+              <span className="font-mono">{order.invoiceNumber}</span>
+              {order.invoiceDate ? ` · ${formatDateTime(order.invoiceDate)}` : null}
+            </p>
+          </div>
+          <InvoiceDownloadButton order={order} asAdmin={asAdmin} />
+        </section>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <section className="rounded-xl border p-5">

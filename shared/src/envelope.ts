@@ -67,6 +67,8 @@ export const API_ERROR_CODES = [
   'INVALID_SIGNATURE',
   'PAYMENT_GATEWAY_ERROR',
   'ORDER_NOT_PAYABLE',
+  /** Asked for an invoice on an order that has not been paid for. */
+  'INVOICE_NOT_AVAILABLE',
 ] as const
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number]

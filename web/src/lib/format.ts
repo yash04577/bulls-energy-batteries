@@ -22,6 +22,24 @@ export function formatPrice(amount: number): string {
   return rupees.format(amount)
 }
 
+const paise = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+/**
+ * Paise → a display string with two decimals, e.g. `8982` → `₹89.82`.
+ *
+ * GST is the one figure in the app that is not a whole rupee — 18% of ₹499 is
+ * ₹89.82 — so it is stored and passed around in integer paise and only ever
+ * divided here, for display. See `gst.ts` in `@store/shared`.
+ */
+export function formatPaise(amount: number): string {
+  return paise.format(amount / 100)
+}
+
 /** Plain decimal rupees for machine consumers, e.g. `"899.00"` in JSON-LD. */
 export function priceToDecimalString(amount: number): string {
   return amount.toFixed(2)

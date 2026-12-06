@@ -7,11 +7,12 @@ import {
   getOrderPayment,
   listOrders,
 } from '../controllers/order-controller'
+import { downloadInvoice } from '../controllers/invoice-controller'
 import { requireAuth } from '../middleware/require-auth'
 import { validate } from '../middleware/validate'
 import { asyncHandler } from '../utils/async-handler'
 
-/** Routes 14–16a. */
+/** Routes 14–16b. */
 export const ordersRouter: Router = Router()
 
 ordersRouter.use('/orders', requireAuth)
@@ -35,4 +36,11 @@ ordersRouter.get(
   '/orders/:id/payment',
   validate({ params: z.object({ id: idSchema }) }),
   asyncHandler(getOrderPayment),
+)
+
+// The GST tax invoice, as a PDF. Available once the order has been paid for.
+ordersRouter.get(
+  '/orders/:id/invoice',
+  validate({ params: z.object({ id: idSchema }) }),
+  asyncHandler(downloadInvoice),
 )

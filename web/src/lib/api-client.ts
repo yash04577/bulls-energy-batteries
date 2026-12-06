@@ -104,8 +104,64 @@ async function request<T>(method: string, path: string, options: RequestOptions 
   return (envelope?.data ?? null) as T
 }
 
+/**
+ * Fetches a binary response — currently only the invoice PDF.
+ *
+ * Separate from `request` because that one parses every response as JSON and
+ * unwraps a `{ data }` envelope, which would destroy a PDF. Errors still
+ * arrive as JSON, so the failure path is shared in spirit: the body is read as
+ * text and parsed only when the request failed.
+ *
+ * It exists at all because the API is authenticated with a bearer token from
+ * localStorage. A plain `<a download>` sends no Authorization header, so the
+ * file has to be fetched and handed to the browser as a blob.
+ */
+async function requestBlob(path: string, options: RequestOptions = {}): Promise<Blob> {
+  const headers: Record<string, string> = {}
+
+  if (!options.anonymous) {
+    const token = getStoredToken()
+    if (token) headers.Authorization = `Bearer ${token}`
+  }
+
+  let response: Response
+  try {
+    response = await fetch(buildUrl(path, options.query), {
+      method: 'GET',
+      headers,
+      ...(options.signal ? { signal: options.signal } : {}),
+    })
+  } catch (cause) {
+    throw new ApiError('INTERNAL', 'Could not reach the server. Check your connection.', 0, cause)
+  }
+
+  if (!response.ok) {
+    // Errors are JSON even on this route; a body that is not is simply a
+    // failure with no detail to report.
+    let payload: { error?: { code?: string; message?: string; details?: unknown } } | null
+    try {
+      payload = JSON.parse(await response.text())
+    } catch {
+      payload = null
+    }
+
+    if (response.status === 401 && !options.anonymous) onUnauthorized?.()
+
+    throw new ApiError(
+      (payload?.error?.code ?? 'INTERNAL') as ApiErrorCode,
+      payload?.error?.message ?? response.statusText,
+      response.status,
+      payload?.error?.details,
+    )
+  }
+
+  return response.blob()
+}
+
 export const apiClient = {
   get: <T>(path: string, options?: RequestOptions) => request<T>('GET', path, options),
+  /** GET a binary body, with the bearer token attached. */
+  getBlob: (path: string, options?: RequestOptions) => requestBlob(path, options),
   post: <T>(path: string, options?: RequestOptions) => request<T>('POST', path, options),
   put: <T>(path: string, options?: RequestOptions) => request<T>('PUT', path, options),
   patch: <T>(path: string, options?: RequestOptions) => request<T>('PATCH', path, options),

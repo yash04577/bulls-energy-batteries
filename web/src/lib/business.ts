@@ -1,3 +1,4 @@
+import { SELLER } from '@store/shared'
 import {
   BUSINESS_HOURS,
   MAPS_EMBED_URL,
@@ -23,7 +24,12 @@ export const REGISTERED_ADDRESS: readonly string[] = [
 
 export const SUPPORT_EMAIL = 'praveenpatel93@gmail.com'
 export const SUPPORT_EMAIL_HREF = `mailto:${SUPPORT_EMAIL}`
-export const GSTIN: string | null = '05ABHFB6077A1ZR'
+/**
+ * Re-exported from `@store/shared` rather than typed again here: the invoice
+ * PDF prints the same number, and two copies of a GSTIN is two places for it
+ * to go stale.
+ */
+export const GSTIN: string | null = SELLER.gstin
 
 export const GRIEVANCE_OFFICER: {
   name: string | null

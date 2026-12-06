@@ -116,6 +116,12 @@ Notes:
 
 ## 3. Products (public)
 
+`Product` carries `hsnCode` (tariff heading, 4/6/8 digits) and `gstRate` (a
+whole percentage from `GST_RATES`) alongside `price`. Both are admin-editable
+and are **snapshotted onto order items**, so reclassifying a product later
+cannot restate an invoice already issued. `price` is net of GST.
+
+
 | #   | Method | Path              | Auth | Request                    | Response              | Errors          |
 | --- | ------ | ----------------- | ---- | -------------------------- | --------------------- | --------------- |
 | 11  | GET    | `/products`       | –    | `ProductListQuery` (query) | Paginated `Product[]` | –               |
@@ -152,6 +158,7 @@ Notes:
 | 15  | GET    | `/orders`     | user | `OrderListQuery` (query) | Paginated `Order[]`   | –                                                                                        |
 | 16  | GET    | `/orders/:id` | user | –                        | `Order`               | `404 NOT_FOUND`                                                                          |
 | 16a | GET    | `/orders/:id/payment` | user | –              | `CreateOrderResponse` | `404 NOT_FOUND`, `409 ORDER_NOT_PAYABLE`                                                 |
+| 16b | GET    | `/orders/:id/invoice` | user | –              | `application/pdf`     | `404 NOT_FOUND`, `409 INVOICE_NOT_AVAILABLE`                                             |
 
 Notes:
 
@@ -159,7 +166,32 @@ Notes:
   carries **only** `items: { productId, quantity }[]` and an address. The
   server loads each product, rejects any that is inactive or not `inStock`,
   computes `amount` from **DB prices**, and stores item + address snapshots.
-  **Any price or total in the request is ignored.**
+  **Any price, rate or total in the request is ignored.**
+- **14** also computes GST. Product prices **exclude** GST, so `amount` is the
+  net subtotal plus tax plus a round-off to a whole rupee — not the sum of the
+  lines. The full breakdown is stored on the order as `tax` and returned with
+  it:
+
+  | Field                      | Unit         | Meaning                                       |
+  | -------------------------- | ------------ | --------------------------------------------- |
+  | `tax.subtotal`             | whole rupees | Net value of the lines, before GST            |
+  | `tax.taxKind`              | –            | `intra_state` (CGST+SGST) or `inter_state` (IGST) |
+  | `tax.placeOfSupply`        | –            | Two-digit GST state code of the address       |
+  | `tax.taxPaise`             | **paise**    | Total GST; always cgst + sgst + igst          |
+  | `tax.cgstPaise` / `sgstPaise` / `igstPaise` | **paise** | The split                    |
+  | `tax.roundOffPaise`        | **paise**    | Adjustment to a whole rupee, −49…+50          |
+
+  The invariant, which `computeOrderTax` in `@store/shared` guarantees and the
+  tests assert: `subtotal × 100 + taxPaise + roundOffPaise === amount × 100`.
+
+  Paise appear **only** in these fields and in `items[].taxPaise`. Everything
+  else is whole rupees, as CLAUDE.md section 5 requires — GST on a whole-rupee
+  price simply is not a whole rupee, so it is held in a finer integer rather
+  than a float.
+
+  Place of supply is the delivery address's state, which is why
+  `addressInputSchema.state` is validated against a fixed list of Indian
+  states rather than being free text. An unrecognised state is a `400`.
 - **14** creates the Order as `pending`, then the Razorpay order, then stores
   `razorpayOrderId`.
 - **16** returns `404`, not `403`, when the order belongs to another user, so
@@ -178,6 +210,16 @@ Notes:
     created.
   - Scoped to the signed-in user like **16**, so someone else's order is a
     `404`.
+- **16b** returns the GST tax invoice as a PDF (`Content-Disposition:
+  attachment`, `Cache-Control: private, no-store`). It is rendered by the API,
+  never the browser: an invoice is a record of what was charged, so its number,
+  tax split and totals come from the database.
+  - Available only once an invoice has been **issued**, which happens the first
+    time an order is marked paid. Before that, `409 INVOICE_NOT_AVAILABLE`.
+    `refunded` orders still have one — a refund does not unmake the sale.
+  - Invoice numbers are `BE/<FY>/<0001>`, sequential within the Indian
+    financial year and allocated by an atomic counter, so two orders paid at
+    the same instant cannot share one. Scoped to the caller like **16**.
 
 ## 5. Payments
 
@@ -250,6 +292,7 @@ Notes:
 | 26  | GET    | `/admin/orders`            | admin | `AdminOrderListQuery` (query) | Paginated `AdminOrder[]` | –                                                |
 | 27  | GET    | `/admin/orders/:id`        | admin | –                             | `AdminOrder`             | `404 NOT_FOUND`                                  |
 | 28  | PATCH  | `/admin/orders/:id/status` | admin | `UpdateOrderStatusRequest`    | `AdminOrder`             | `404 NOT_FOUND`, `409 INVALID_STATUS_TRANSITION` |
+| 28a | GET    | `/admin/orders/:id/invoice` | admin | –                            | `application/pdf`        | `404 NOT_FOUND`, `409 INVOICE_NOT_AVAILABLE`     |
 
 Notes:
 
@@ -271,6 +314,8 @@ Notes:
   admin. Delivery is arranged manually, so `shipped` and `delivered` are the
   admin recording what they did outside the app. Refunds are issued from the
   Razorpay dashboard for the MVP; **28** only records the resulting status.
+- **28a** is **16b** without the per-customer scope: the same tax invoice, for
+  any order.
 
 ## 9. Health
 
@@ -285,5 +330,5 @@ connectivity check.
 
 ## Route count
 
-31 routes: 6 auth, 4 profile, 3 public products, 4 user orders, 2 payments,
-1 support, 6 admin products/uploads, 4 admin users/orders, 1 health.
+33 routes: 6 auth, 4 profile, 3 public products, 5 user orders, 2 payments,
+1 support, 6 admin products/uploads, 5 admin users/orders, 1 health.

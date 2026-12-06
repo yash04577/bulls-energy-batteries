@@ -8,6 +8,7 @@ import { AddressForm } from '@/components/AddressForm'
 import { EmptyState } from '@/components/EmptyState'
 import { ErrorState } from '@/components/ErrorState'
 import { ListSkeleton } from '@/components/Skeletons'
+import { OrderTotals } from '@/components/OrderTotals'
 import { RequireAuth } from '@/components/RequireAuth'
 import { useAuth } from '@/hooks/use-auth'
 import { useCart, useCartLines } from '@/hooks/use-cart'
@@ -60,12 +61,26 @@ function CheckoutPage() {
   const navigate = useNavigate()
   const { toast } = useToast()
   const { items } = useCart()
-  const { lines, amount, unavailable, isLoading, isError } = useCartLines()
-
   const saved = user?.addresses ?? []
   const defaultAddress = saved.find((a) => a.isDefault) ?? saved[0]
 
   const [selectedId, setSelectedId] = useState<string | 'new'>(defaultAddress?.id ?? 'new')
+
+  /**
+   * Which state the goods go to, when we know it.
+   *
+   * It decides whether the order is taxed as CGST+SGST or as IGST. A saved
+   * address tells us straight away; an address still being typed into the
+   * form does not, so the summary shows a single "GST" line until the order
+   * is placed. The **total** is the same either way, so nothing the customer
+   * is deciding on changes when the split firms up.
+   */
+  const placeOfSupplyState =
+    selectedId === 'new' ? undefined : saved.find((a) => a.id === selectedId)?.state
+
+  const { lines, tax, amount, unavailable, isLoading, isError } = useCartLines(
+    placeOfSupplyState === undefined ? {} : { placeOfSupplyState },
+  )
   const [stage, setStage] = useState<PayStage>('idle')
   const [error, setError] = useState<string | null>(null)
 
@@ -305,13 +320,12 @@ function CheckoutPage() {
 
           <Separator className="my-4" />
 
-          <div className="flex items-baseline justify-between">
-            <span className="font-medium">Total</span>
-            <span className="text-lg font-semibold tabular-nums">{formatPrice(amount)}</span>
-          </div>
-          <p className="text-muted-foreground mt-1 text-xs">
-            Inclusive of all taxes. Delivery is arranged after checkout.
-          </p>
+          <OrderTotals
+            tax={tax}
+            amount={amount}
+            compact
+            splitTax={placeOfSupplyState !== undefined}
+          />
 
           {error ? (
             <p

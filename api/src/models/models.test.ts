@@ -90,9 +90,22 @@ describe('models', () => {
           price: product.price,
           image: product.images[0]?.url,
           quantity: 2,
+          hsnCode: product.hsnCode,
+          gstRate: product.gstRate,
+          taxPaise: 17_964,
         },
       ],
-      amount: 998,
+      amount: 1178,
+      tax: {
+        subtotal: 998,
+        taxKind: 'inter_state',
+        placeOfSupply: '29',
+        taxPaise: 17_964,
+        cgstPaise: 0,
+        sgstPaise: 0,
+        igstPaise: 17_964,
+        roundOffPaise: 36,
+      },
       currency: 'INR',
       address: {
         fullName: 'Asha Rao',
@@ -111,8 +124,18 @@ describe('models', () => {
 
     const api = toApiOrder(order)
 
-    expect(api).toMatchObject({ userId, amount: 998, currency: 'INR', status: 'pending' })
-    expect(api.items[0]).toMatchObject({ name: 'Original Name', price: 499, quantity: 2 })
+    expect(api).toMatchObject({ userId, amount: 1178, currency: 'INR', status: 'pending' })
+    expect(api.items[0]).toMatchObject({
+      name: 'Original Name',
+      price: 499,
+      quantity: 2,
+      // The tax classification is snapshotted alongside the price, for the
+      // same reason: an invoice already issued must not be restated.
+      hsnCode: '85076000',
+      gstRate: 18,
+      taxPaise: 17_964,
+    })
+    expect(api.tax).toMatchObject({ subtotal: 998, taxKind: 'inter_state', igstPaise: 17_964 })
     expect(api.address).toMatchObject({ city: 'Bengaluru', country: 'India' })
     // A snapshot carries no address id.
     expect('id' in api.address).toBe(false)
