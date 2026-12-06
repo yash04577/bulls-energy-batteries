@@ -109,4 +109,12 @@ export const adminService = {
   async updateOrderStatus(id: string, body: UpdateOrderStatusRequest): Promise<AdminOrder> {
     return apiClient.patch<AdminOrder>(`/admin/orders/${encodeURIComponent(id)}/status`, { body })
   },
+
+  /**
+   * GET /admin/orders/:id/invoice — the same tax invoice the customer gets,
+   * for any order rather than only one's own.
+   */
+  async downloadOrderInvoice(id: string): Promise<Blob> {
+    return apiClient.getBlob(`/admin/orders/${encodeURIComponent(id)}/invoice`)
+  },
 }

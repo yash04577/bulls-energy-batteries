@@ -92,7 +92,8 @@ describe('GET /orders/:id', () => {
     expect(response.status).toBe(200)
     expect(response.body.data).toMatchObject({
       id: order._id.toString(),
-      amount: 998,
+      // ₹998 net, plus 18% GST (₹179.64), rounded to ₹1,178.
+      amount: 1178,
       currency: 'INR',
       status: 'pending',
     })

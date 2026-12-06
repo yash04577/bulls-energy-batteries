@@ -1,5 +1,14 @@
 import type { Request, Response } from 'express'
-import { CURRENCY, type ApiPaginated, type ApiSuccess, type CreateOrderRequest, type CreateOrderResponse, type Order, type OrderListQuery } from '@store/shared'
+import {
+  CURRENCY,
+  computeOrderTax,
+  type ApiPaginated,
+  type ApiSuccess,
+  type CreateOrderRequest,
+  type CreateOrderResponse,
+  type Order,
+  type OrderListQuery,
+} from '@store/shared'
 import { env } from '../config/env'
 import { logger } from '../config/logger'
 import { currentUser } from '../middleware/require-auth'
@@ -31,7 +40,8 @@ export async function createOrder(req: Request, res: Response): Promise<void> {
   })
   const byId = new Map(products.map((product) => [product._id.toString(), product]))
 
-  const items: OrderItemDoc[] = body.items.map((line) => {
+  /** The snapshot, before tax: everything that describes *what* was bought. */
+  const lines = body.items.map((line) => {
     const product = byId.get(line.productId)
 
     if (!product) {
@@ -44,7 +54,9 @@ export async function createOrder(req: Request, res: Response): Promise<void> {
       throw new AppError(400, 'OUT_OF_STOCK', `${product.name} is out of stock.`)
     }
 
-    // A snapshot: later edits to the product must not rewrite this order.
+    // A snapshot: later edits to the product must not rewrite this order. That
+    // now includes its tax classification — reclassifying a product next year
+    // must not restate an invoice already issued (CLAUDE.md section 6.6).
     return {
       productId: product._id,
       name: product.name,
@@ -52,18 +64,49 @@ export async function createOrder(req: Request, res: Response): Promise<void> {
       price: product.price,
       ...(product.images[0] ? { image: product.images[0].url } : {}),
       quantity: line.quantity,
+      hsnCode: product.hsnCode,
+      gstRate: product.gstRate,
     }
   })
 
-  // The total, from database prices, in whole rupees. No shipping and no
-  // discounts in the MVP, so an order's amount is exactly the sum of its
-  // lines — and because both sides are integers, exactly is literal.
-  const amount = items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+  /**
+   * Tax, from database prices and the delivery address, in one place.
+   *
+   * Prices are **exclusive** of GST, so unlike before, the amount charged is
+   * not the sum of the lines: it is that sum plus tax plus a round-off to a
+   * whole rupee. The client never sends and never influences any of it — the
+   * request schema has no price, no rate and no total.
+   *
+   * `computeOrderTax` is the same function the checkout page calls to show the
+   * customer what they will pay, so the quote and the charge cannot disagree.
+   */
+  const tax = computeOrderTax({
+    lines,
+    placeOfSupplyState: body.address.state,
+  })
+
+  const items: OrderItemDoc[] = lines.map((line, index) => ({
+    ...line,
+    // Positional: `computeOrderTax` returns line tax in the order it was given.
+    taxPaise: tax.lines[index]!.taxPaise,
+  }))
+
+  const amount = tax.amount
 
   const order = await OrderModel.create({
     user: user._id,
     items,
     amount,
+    tax: {
+      subtotal: tax.subtotal,
+      taxKind: tax.taxKind,
+      placeOfSupply: tax.placeOfSupply,
+      taxPaise: tax.taxPaise,
+      cgstPaise: tax.cgstPaise,
+      sgstPaise: tax.sgstPaise,
+      igstPaise: tax.igstPaise,
+      roundOffPaise: tax.roundOffPaise,
+    },
     currency: CURRENCY,
     address: body.address,
     status: 'pending',

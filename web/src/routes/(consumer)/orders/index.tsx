@@ -13,6 +13,7 @@ import {
 import { EmptyState } from '@/components/EmptyState'
 import { ErrorState } from '@/components/ErrorState'
 import { ListSkeleton } from '@/components/Skeletons'
+import { InvoiceDownloadButton } from '@/components/InvoiceDownloadButton'
 import { OrderStatusBadge, orderStatusLabel } from '@/components/OrderStatusBadge'
 import { Pagination } from '@/components/Pagination'
 import { RequireAuth } from '@/components/RequireAuth'
@@ -138,11 +139,19 @@ function OrdersPage() {
           <>
             <ul className="flex flex-col gap-3">
               {orders.data.data.map((order) => (
-                <li key={order.id}>
+                <li
+                  key={order.id}
+                  className="hover:border-primary focus-within:ring-ring flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border p-4 transition-colors focus-within:ring-2"
+                >
+                  {/*
+                    The link covers the row's content but not the button beside
+                    it: a <button> nested inside an <a> is invalid HTML, and the
+                    browser would swallow one of the two clicks.
+                  */}
                   <Link
                     to="/orders/$id"
                     params={{ id: order.id }}
-                    className="hover:border-primary focus-visible:ring-ring flex items-center gap-4 rounded-xl border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                    className="flex min-w-0 flex-1 items-center gap-4 focus-visible:outline-none"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -163,6 +172,9 @@ function OrdersPage() {
                     </span>
                     <ChevronRight className="text-muted-foreground size-4 shrink-0" />
                   </Link>
+
+                  {/* Renders nothing until the order has been paid for. */}
+                  <InvoiceDownloadButton order={order} variant="ghost" />
                 </li>
               ))}
             </ul>

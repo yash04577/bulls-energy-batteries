@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { idSchema, isoDateSchema, rupeesSchema } from './common'
+import { DEFAULT_GST_RATE, DEFAULT_HSN_CODE, gstRateSchema, hsnCodeSchema } from './gst'
 
 export const productImageSchema = z.object({
   url: z.url(),
@@ -22,8 +23,15 @@ export const productSchema = z.object({
   name: z.string().trim().min(2).max(140),
   slug: slugSchema,
   description: z.string().trim().min(1).max(5000),
-  /** Selling price, in whole rupees. */
+  /**
+   * Selling price in whole rupees, **excluding GST**. Tax is added on top at
+   * checkout, so this is not what the customer pays — see `gst.ts`.
+   */
   price: rupeesSchema,
+  /** Tariff heading, printed on the invoice. Mandatory under GST. */
+  hsnCode: hsnCodeSchema.default(DEFAULT_HSN_CODE),
+  /** GST slab this product is taxed at, as a whole percentage. */
+  gstRate: gstRateSchema.default(DEFAULT_GST_RATE),
   /** Optional struck-through "was" price, in whole rupees. */
   compareAtPrice: rupeesSchema.optional(),
   category: z.string().trim().min(1).max(80),
@@ -86,6 +94,8 @@ export const createProductRequestSchema = z.object({
   description: productSchema.shape.description,
   price: rupeesSchema,
   compareAtPrice: rupeesSchema.optional(),
+  hsnCode: hsnCodeSchema.default(DEFAULT_HSN_CODE),
+  gstRate: gstRateSchema.default(DEFAULT_GST_RATE),
   category: productSchema.shape.category,
   images: z.array(productImageSchema).default([]),
   inStock: z.boolean().default(true),

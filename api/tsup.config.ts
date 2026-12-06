@@ -9,6 +9,7 @@ export default defineConfig({
     'src/scripts/seed-admin.ts',
     'src/scripts/seed-products.ts',
     'src/scripts/migrate-paise-to-rupees.ts',
+    'src/scripts/backfill-gst.ts',
   ],
   outDir: 'dist',
   format: ['esm'],
@@ -19,4 +20,9 @@ export default defineConfig({
   // @store/shared is published as raw TypeScript source, so it must be
   // bundled in rather than left as a runtime import.
   noExternal: ['@store/shared'],
+  // Everything else stays an external runtime import — tsup's default, but
+  // stated for `pdfkit`, which reads its built-in font metrics (.afm files)
+  // from its own package directory at runtime. Bundling it would leave those
+  // behind and every invoice download would fail in production only.
+  external: ['pdfkit'],
 })

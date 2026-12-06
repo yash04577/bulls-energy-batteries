@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { z } from 'zod'
-import { addressInputSchema, type AddressInput } from '@store/shared'
+import { INDIAN_STATES, addressInputSchema, type AddressInput } from '@store/shared'
 import { Input } from '@/components/ui/input'
 import { FormField } from '@/components/FormField'
 
@@ -108,14 +108,27 @@ export function AddressForm({ id, defaultValues, onSubmit, disabled }: AddressFo
         />
       </FormField>
 
+      {/*
+        A fixed list rather than a text box: the state decides the place of
+        supply, and so whether an order is taxed as CGST+SGST or as IGST. A
+        typo here is a tax error on the invoice, not a cosmetic one.
+      */}
       <FormField label="State" name="state" error={errors.state?.message}>
-        <Input
+        <select
           id="state"
           autoComplete="address-level1"
           disabled={disabled}
           aria-invalid={Boolean(errors.state)}
+          className="border-input bg-background ring-offset-background focus-visible:ring-ring aria-invalid:border-destructive h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
           {...register('state')}
-        />
+        >
+          <option value="">Select a state</option>
+          {INDIAN_STATES.map((state) => (
+            <option key={state.code} value={state.name}>
+              {state.name}
+            </option>
+          ))}
+        </select>
       </FormField>
 
       <FormField label="PIN code" name="pincode" error={errors.pincode?.message}>

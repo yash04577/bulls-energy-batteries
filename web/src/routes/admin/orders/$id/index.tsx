@@ -75,7 +75,7 @@ function AdminOrderDetailPage() {
         <OrderStatusSelect order={order.data} size="default" />
       </div>
 
-      <OrderDetail order={order.data} />
+      <OrderDetail order={order.data} asAdmin />
     </div>
   )
 }

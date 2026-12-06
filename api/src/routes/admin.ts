@@ -18,6 +18,7 @@ import {
   uploadProductImage,
 } from '../controllers/admin-product-controller'
 import { listUsers } from '../controllers/admin-user-controller'
+import { downloadInvoiceAsAdmin } from '../controllers/invoice-controller'
 import {
   getOrder,
   listOrders,
@@ -99,4 +100,11 @@ adminRouter.patch(
   '/admin/orders/:id/status',
   validate({ params: idParams, body: updateOrderStatusRequestSchema }),
   asyncHandler(updateOrderStatus),
+)
+
+// The same tax invoice the customer gets, for any order.
+adminRouter.get(
+  '/admin/orders/:id/invoice',
+  validate({ params: idParams }),
+  asyncHandler(downloadInvoiceAsAdmin),
 )

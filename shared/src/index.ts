@@ -9,6 +9,7 @@
 export * from './envelope'
 export * from './health'
 export * from './common'
+export * from './gst'
 export * from './address'
 export * from './user'
 export * from './product'

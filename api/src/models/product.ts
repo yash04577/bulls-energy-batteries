@@ -1,5 +1,12 @@
 import { Schema, model, type Model, type Types } from 'mongoose'
-import type { Product, ProductImage } from '@store/shared'
+import {
+  DEFAULT_GST_RATE,
+  DEFAULT_HSN_CODE,
+  GST_RATES,
+  asGstRate,
+  type Product,
+  type ProductImage,
+} from '@store/shared'
 import { rupeesField } from './common'
 
 export interface ProductImageDoc {
@@ -13,8 +20,13 @@ export interface ProductDoc {
   name: string
   slug: string
   description: string
+  /** Whole rupees, excluding GST. */
   price: number
   compareAtPrice?: number
+  /** Tariff heading printed on the invoice. */
+  hsnCode: string
+  /** GST slab, as a whole percentage. */
+  gstRate: number
   category: string
   images: ProductImageDoc[]
   /** Availability is a flag the admin toggles; there are no stock counts. */
@@ -42,6 +54,19 @@ const productSchema = new Schema<ProductDoc>(
     description: { type: String, required: true, trim: true, maxlength: 5000 },
     price: rupeesField,
     compareAtPrice: { ...rupeesField, required: false },
+    /**
+     * Defaulted rather than required, so the thousands of words of admin form
+     * validation are not the only thing standing between a new product and a
+     * malformed invoice. 8507 60 00 at 18% is right for lithium cells and
+     * packs, which is nearly everything sold here.
+     */
+    hsnCode: { type: String, required: true, trim: true, default: DEFAULT_HSN_CODE },
+    gstRate: {
+      type: Number,
+      required: true,
+      default: DEFAULT_GST_RATE,
+      enum: [...GST_RATES],
+    },
     category: { type: String, required: true, trim: true, index: true, maxlength: 80 },
     images: { type: [productImageSubSchema], default: [] },
     inStock: { type: Boolean, required: true, default: true },
@@ -84,6 +109,11 @@ export function toApiProduct(doc: ProductDoc): Product {
     ...(doc.compareAtPrice === undefined || doc.compareAtPrice === null
       ? {}
       : { compareAtPrice: doc.compareAtPrice }),
+    // Defaulted on read as well as on write: documents created before these
+    // fields existed have neither, and an invoice with a blank HSN is worse
+    // than one carrying the default.
+    hsnCode: doc.hsnCode ?? DEFAULT_HSN_CODE,
+    gstRate: asGstRate(doc.gstRate),
     category: doc.category,
     images: (doc.images ?? []).map(toApiImage),
     inStock: doc.inStock,

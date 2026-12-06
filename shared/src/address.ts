@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { idSchema, nameSchema, phoneSchema, pincodeSchema } from './common'
+import { indianStateSchema } from './gst'
 
 /**
  * The address fields a user types. Used for the checkout form, for saved
@@ -13,7 +14,12 @@ export const addressInputSchema = z.object({
   line1: z.string().trim().min(1, 'Address is required').max(200),
   line2: z.string().trim().max(200).optional(),
   city: z.string().trim().min(1, 'City is required').max(80),
-  state: z.string().trim().min(1, 'State is required').max(80),
+  /**
+   * One of the Indian states or union territories, normalised to its canonical
+   * name. Not free text: this field decides the place of supply, and so
+   * whether an order is taxed as CGST+SGST or as IGST (see `gst.ts`).
+   */
+  state: indianStateSchema,
   pincode: pincodeSchema,
   country: z.string().trim().min(1).max(80).default('India'),
 })
